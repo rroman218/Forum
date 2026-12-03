@@ -77,7 +77,7 @@ export default function HomePage() {
 }
 
 function Stat({ icon, label, value }: { icon: React.ReactNode; label: string; value: string }) {
-  return
+  return (
   <div className="rounded-xl border border-[#e8edf4] bg-white p-4">
     <div className="flex items-center gap-2 text-[#6257df]">{icon}
       <span className="text-[10px] text-[#8995a8]">{label}
@@ -85,5 +85,6 @@ function Stat({ icon, label, value }: { icon: React.ReactNode; label: string; va
     </div>
     <p className="mt-2 text-xl font-bold">{value}
     </p>
-  </div>;
+  </div>
+  )
 }

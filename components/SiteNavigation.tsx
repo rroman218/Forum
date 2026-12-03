@@ -44,12 +44,6 @@ export default function SiteNavigation() {
             >
               <Plus size={15} /> Створити запитання
             </Link>
-            <button
-              aria-label="Сповіщення"
-              className="relative rounded-lg p-2 text-[#8794a9] hover:bg-[#f4f3ff]"
-            >
-              <Bell size={18} />
-            </button>
             <Link
               href={user ? "/profile" : "/login"}
               className="flex h-8 w-8 items-center justify-center rounded-full bg-[#eeecff] text-xs font-bold text-[#5145e5]"
