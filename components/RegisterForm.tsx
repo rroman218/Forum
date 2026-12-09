@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Mail } from "lucide-react";
+import { api } from "../lib/api";
 
 export default function RegisterForm() {
   const router = useRouter();
@@ -16,33 +17,30 @@ export default function RegisterForm() {
   const [accepted, setAccepted] = useState(false);
   const [error, setError] = useState("");
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
-
     if (password !== confirmPassword) {
       setError("Паролі не збігаються.");
       return;
     }
-
     if (!accepted) {
       setError("Потрібно прийняти умови користування.");
       return;
     }
-
-    const users = JSON.parse(localStorage.getItem("studentqa-users") || "[]");
-
-    if (users.some((item: { email: string }) => item.email === email)) {
-      setError("Ця електронна пошта вже зареєстрована.");
-      return;
+    try {
+      const data = await api<{ token: string; user: { id: number; name: string; email: string } }>("/auth/register", {
+        method: "POST",
+        body: JSON.stringify({ name, email, password }),
+      });
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("studentqa-user", JSON.stringify(data.user));
+      window.dispatchEvent(new Event("storage"));
+      router.push("/");
+      router.refresh();
+    } catch (err: any) {
+      setError(err.message || "Помилка реєстрації");
     }
-
-    localStorage.setItem(
-      "studentqa-users",
-      JSON.stringify([...users, { name, email, password }]),
-    );
-    localStorage.setItem("studentqa-user", JSON.stringify({ name, email }));
-    router.push("/");
   }
 
   return (

@@ -1,4 +1,5 @@
 "use client";
+import { api } from "../lib/api";
 
 import { useState, type FormEvent } from "react";
 
@@ -6,23 +7,20 @@ export default function AnswerForm({ questionId }: { questionId: number }) {
   const [body, setBody] = useState("");
   const [message, setMessage] = useState("");
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    const answers = JSON.parse(
-      localStorage.getItem("studentqa-answers") || "[]",
-    );
-
-    answers.push({
-      id: Date.now(),
-      questionId,
-      body,
-      createdAt: new Date().toISOString(),
-    });
-
-    localStorage.setItem("studentqa-answers", JSON.stringify(answers));
-    setBody("");
-    setMessage("Відповідь збережено локально у браузері.");
+    setMessage("");
+    try {
+      await api(`/questions/${questionId}/answers`, {
+        method: "POST",
+        body: JSON.stringify({ body }),
+      });
+      setBody("");
+      setMessage("Відповідь опубліковано!");
+      window.location.reload();
+    } catch (err: any) {
+      setMessage(err.message || "Помилка. Перевір, чи ти увійшов в акаунт.");
+    }
   }
 
   return (

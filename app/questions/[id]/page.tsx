@@ -4,11 +4,17 @@ import { notFound } from "next/navigation";
 import AnswerForm from "../../../components/AnswerForm";
 import AcceptAnswerButton from "../../../components/AcceptAnswerButton";
 import { getQuestion } from "../../../components/QuestionFeed";
+import { api } from "../../../lib/api";
 import { ArrowUp, CheckCircle2, MessageCircle } from "lucide-react";
 
 export default async function QuestionPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const question = getQuestion(id);
+  let question: any = null;
+  try {
+    question = await api<any>(`/questions/${id}`);
+  } catch {
+    question = getQuestion(id);
+  }
   if (!question) notFound();
   return (
     <>

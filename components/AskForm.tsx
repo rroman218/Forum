@@ -1,4 +1,5 @@
 "use client";
+import { api } from "../lib/api";
 
 import { useState, type FormEvent } from "react";
 import { Plus, Send, X } from "lucide-react";
