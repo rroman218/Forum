@@ -6,6 +6,11 @@ import { useRouter } from "next/navigation";
 import { Eye, EyeOff, Mail } from "lucide-react";
 import { api } from "../lib/api";
 
+type RegisterResponse = {
+  token: string;
+  user: { id: number; name: string; email: string; created_at?: string };
+};
+
 export default function RegisterForm() {
   const router = useRouter();
   const [name, setName] = useState("");
@@ -16,32 +21,47 @@ export default function RegisterForm() {
   const [showConfirm, setShowConfirm] = useState(false);
   const [accepted, setAccepted] = useState(false);
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setError("");
-    if (password !== confirmPassword) {
-      setError("Паролі не збігаються.");
-      return;
-    }
-    if (!accepted) {
-      setError("Потрібно прийняти умови користування.");
-      return;
-    }
-    try {
-      const data = await api<{ token: string; user: { id: number; name: string; email: string } }>("/auth/register", {
-        method: "POST",
-        body: JSON.stringify({ name, email, password }),
-      });
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("studentqa-user", JSON.stringify(data.user));
-      window.dispatchEvent(new Event("storage"));
-      router.push("/");
-      router.refresh();
-    } catch (err: any) {
-      setError(err.message || "Помилка реєстрації");
-    }
+  event.preventDefault();
+  setError("");
+
+  if (password !== confirmPassword) {
+    setError("Паролі не збігаються.");
+    return;
   }
+
+  if (!accepted) {
+    setError("Потрібно прийняти умови користування.");
+    return;
+  }
+
+  try {
+    await api("/auth/register", {
+      method: "POST",
+      body: JSON.stringify({ name, email, password }),
+    });
+
+    const data = await api<{
+      token: string;
+      user: { id: number; name: string; email: string };
+    }>("/auth/login", {
+      method: "POST",
+      body: JSON.stringify({ email, password }),
+    });
+
+    localStorage.setItem("token", data.token);
+    localStorage.setItem("studentqa-user", JSON.stringify(data.user));
+
+    window.dispatchEvent(new Event("studentqa-auth-change"));
+
+    router.push("/profile");
+    router.refresh();
+  } catch (err) {
+    setError(err instanceof Error ? err.message : "Помилка реєстрації");
+  }
+}
 
   return (
     <>
@@ -56,9 +76,7 @@ export default function RegisterForm() {
 
       <form onSubmit={handleSubmit} className="mt-4 space-y-3.5">
         <div>
-          <label htmlFor="register-name" className="auth-label">
-            Ім'я та прізвище
-          </label>
+          <label htmlFor="register-name" className="auth-label">Ім'я та прізвище</label>
           <input
             id="register-name"
             type="text"
@@ -74,9 +92,7 @@ export default function RegisterForm() {
         </div>
 
         <div>
-          <label htmlFor="register-email" className="auth-label">
-            Електронна пошта
-          </label>
+          <label htmlFor="register-email" className="auth-label">Електронна пошта</label>
           <div className="auth-input-wrap">
             <Mail size={15} className="shrink-0 text-[#8492a8]" />
             <input
@@ -94,9 +110,7 @@ export default function RegisterForm() {
         </div>
 
         <div>
-          <label htmlFor="register-password" className="auth-label">
-            Пароль
-          </label>
+          <label htmlFor="register-password" className="auth-label">Пароль</label>
           <div className="auth-input-wrap">
             <input
               id="register-password"
@@ -113,7 +127,7 @@ export default function RegisterForm() {
             <button
               type="button"
               aria-label="Перемкнути видимість пароля"
-              onClick={() => setShowPassword(!showPassword)}
+              onClick={() => setShowPassword((value) => !value)}
               className="text-[#8492a8]"
             >
               {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -125,9 +139,7 @@ export default function RegisterForm() {
         </div>
 
         <div>
-          <label htmlFor="confirm-password" className="auth-label">
-            Підтвердіть пароль
-          </label>
+          <label htmlFor="confirm-password" className="auth-label">Підтвердіть пароль</label>
           <div className="auth-input-wrap">
             <input
               id="confirm-password"
@@ -144,7 +156,7 @@ export default function RegisterForm() {
             <button
               type="button"
               aria-label="Перемкнути видимість підтвердження пароля"
-              onClick={() => setShowConfirm(!showConfirm)}
+              onClick={() => setShowConfirm((value) => !value)}
               className="text-[#8492a8]"
             >
               {showConfirm ? <EyeOff size={16} /> : <Eye size={16} />}
@@ -160,18 +172,20 @@ export default function RegisterForm() {
             className="mt-0.5 shrink-0"
           />
           <span>
-            Я погоджуюся з <Link href="/terms" className="text-[#5145e5] underline">Умовами користування</Link> та <Link href="/privacy" className="text-[#5145e5] underline">Політикою конфіденційності</Link>.
+            Я погоджуюся з <Link href="/terms" className="text-[#5145e5] underline">Умовами користування</Link> та{" "}
+            <Link href="/privacy" className="text-[#5145e5] underline">Політикою конфіденційності</Link>.
           </span>
         </label>
 
         {error && <p role="alert" className="text-xs text-red-600">{error}</p>}
-        <button type="submit" className="auth-primary-button">
-          Зареєструватися
+        <button type="submit" disabled={loading} className="auth-primary-button disabled:cursor-not-allowed disabled:opacity-60">
+          {loading ? "Реєстрація..." : "Зареєструватися"}
         </button>
       </form>
 
       <p className="mt-4 text-center text-xs text-[#8794a9]">
-        Уже є обліковий запис? <Link href="/login" className="font-medium text-[#5145e5] hover:underline">Увійти</Link>
+        Уже є обліковий запис?{" "}
+        <Link href="/login" className="font-medium text-[#5145e5] hover:underline">Увійти</Link>
       </p>
     </>
   );

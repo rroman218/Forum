@@ -1,5 +1,144 @@
-import PageHeading from "../../components/PageHeading";
-import Link from "next/link";
-import { CalendarDays, CheckCircle2, MessageCircle } from "lucide-react";
-export default function ProfilePage() { const name = "Демо-користувач"; return <>
-    <PageHeading title="Мій профіль" subtitle="Твоя активність та внесок у студентську спільноту." /><section className="rounded-xl border border-[#e8edf4] bg-white p-5 sm:p-6"><div className="flex flex-wrap items-center gap-4"><div className="flex h-16 w-16 items-center justify-center rounded-full bg-[#eeecff] text-2xl font-bold text-[#5145e5]">Д</div><div className="flex-1"><h2 className="text-lg font-bold">{name}</h2><p className="mt-2 flex items-center gap-1 text-[10px] text-[#a0aabb]"><CalendarDays size={12}/>Демонстраційний профіль</p></div></div><div className="mt-6 grid grid-cols-3 gap-3">{[{n:0,t:"Запитань",i:MessageCircle},{n:0,t:"Відповідей",i:CheckCircle2},{n:0,t:"Найкращих відповідей",i:CheckCircle2}].map((item)=>{const Icon=item.i;return <div key={item.t} className="rounded-lg bg-[#f8f9fc] p-3"><Icon size={15} className="text-[#6559df]"/><p className="mt-2 text-xl font-bold">{item.n}</p><p className="text-[10px] text-[#8995a8]">{item.t}</p></div>;})}</div></section><div className="mt-6 flex items-center justify-between"><h3 className="text-sm font-bold">Мої запитання</h3><Link href="/ask" className="text-[10px] font-semibold text-[#5145e5]">+ Створити</Link></div><p className="mt-3 rounded-xl border border-dashed border-[#dfe4ed] bg-white p-8 text-center text-xs text-[#8995a8]">Тут відображатимуться запитання, створені під час демо-сеансу.</p></>; }
+
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { QuestionCard, type ApiQuestion } from "@/components/QuestionFeed";
+
+type User = {
+  id: number;
+  name: string;
+  email: string;
+  created_at: string;
+};
+
+type Profile = {
+  id: number;
+  name: string;
+  created_at: string;
+  questions_count: number;
+  answers_count: number;
+  accepted_count: number;
+  questions: ApiQuestion[];
+};
+
+const API = "http://localhost:4000/api";
+
+export default function ProfilePage() {
+  const router = useRouter();
+
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    async function loadProfile() {
+      try {
+        const token = localStorage.getItem("token");
+
+        if (!token) {
+          router.push("/login");
+          return;
+        }
+
+        const meResponse = await fetch(`${API}/auth/me`, {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        if (!meResponse.ok) {
+          localStorage.removeItem("token");
+          router.push("/login");
+          return;
+        }
+
+        const currentUser: User = await meResponse.json();
+        setUser(currentUser);
+
+        const profileResponse = await fetch(
+          `${API}/users/${currentUser.id}`
+        );
+
+        if (!profileResponse.ok) {
+          throw new Error("Не вдалося завантажити профіль");
+        }
+
+        const profileData: Profile = await profileResponse.json();
+
+        setProfile(profileData);
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "Помилка завантаження"
+        );
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    loadProfile();
+  }, [router]);
+
+  if (loading) {
+    return <main className="p-8">Завантаження профілю...</main>;
+  }
+
+  if (error) {
+    return <main className="p-8 text-red-500">{error}</main>;
+  }
+
+  if (!user || !profile) {
+    return <main className="p-8">Профіль не знайдено</main>;
+  }
+
+  return (
+    <main className="mx-auto max-w-5xl space-y-6 p-6">
+      <section className="rounded-xl border bg-white p-6">
+        <h1 className="text-2xl font-bold text-[#26334c]">
+          {profile.name}
+        </h1>
+
+        <p className="mt-1 text-sm text-gray-500">{user.email}</p>
+
+        <p className="mt-2 text-xs text-gray-400">
+          Зареєстрований:{" "}
+          {new Date(profile.created_at).toLocaleDateString("uk-UA")}
+        </p>
+
+        <div className="mt-6 grid grid-cols-3 gap-4 text-center">
+          <div>
+            <p className="text-2xl font-bold">{profile.questions_count}</p>
+            <p className="text-sm text-gray-500">Запитання</p>
+          </div>
+
+          <div>
+            <p className="text-2xl font-bold">{profile.answers_count}</p>
+            <p className="text-sm text-gray-500">Відповіді</p>
+          </div>
+
+          <div>
+            <p className="text-2xl font-bold">{profile.accepted_count}</p>
+            <p className="text-sm text-gray-500">Прийняті відповіді</p>
+          </div>
+        </div>
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="text-xl font-bold text-[#26334c]">
+          Мої запитання
+        </h2>
+
+        {profile.questions.length === 0 ? (
+          <p className="rounded-xl border bg-white p-6 text-gray-500">
+            Ти ще не створив жодного запитання.
+          </p>
+        ) : (
+          profile.questions.map((question) => (
+            <QuestionCard key={question.id} q={question} />
+          ))
+        )}
+      </section>
+    </main>
+  );
+}
