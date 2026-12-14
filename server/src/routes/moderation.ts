@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import pool from '../db';
 import requireAuth from '../middleware/auth';
-import requireModerator from '../middleware/role';
+import requireModerator, { isModeratorRole } from '../middleware/role';
 
 const router = Router();
 
@@ -42,6 +42,12 @@ const QUEUE_SQL = `
   WHERE a.moderation_status = $1
 
   ORDER BY created_at`;
+
+// Чи є поточний користувач модератором (для frontend: показати чергу чи ні)
+router.get('/moderation/access', requireAuth, async (req, res) => {
+  const result = await pool.query<{ role: string }>('SELECT role FROM users WHERE id = $1', [req.userId]);
+  res.json({ moderator: isModeratorRole(result.rows[0]?.role) });
+});
 
 // Лічильники для сторінки «Модерація»
 router.get('/moderation/stats', requireAuth, requireModerator, async (req, res) => {

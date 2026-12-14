@@ -1,12 +1,5 @@
 {
-  "/(auth)/login/page": "app/(auth)/login/page.js",
-  "/(auth)/register/page": "app/(auth)/register/page.js",
-  "/ask/page": "app/ask/page.js",
   "/moderation/page": "app/moderation/page.js",
   "/page": "app/page.js",
-  "/profile/page": "app/profile/page.js",
-  "/questions/[id]/page": "app/questions/[id]/page.js",
-  "/search/page": "app/search/page.js",
-  "/tags/[slug]/page": "app/tags/[slug]/page.js",
-  "/topics/page": "app/topics/page.js"
+  "/profile/page": "app/profile/page.js"
 }

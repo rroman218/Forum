@@ -1,8 +1,10 @@
 "use client";
-import { api } from "../lib/api";
 
 import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Plus, Send, X } from "lucide-react";
+import { api } from "../lib/api";
 
 export default function AskForm() {
   const [title, setTitle] = useState("");
@@ -11,6 +13,9 @@ export default function AskForm() {
   const [tagInput, setTagInput] = useState("");
   const [tags, setTags] = useState<string[]>([]);
   const [error, setError] = useState("");
+  const [needLogin, setNeedLogin] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const router = useRouter();
 
   function addTag() {
     const tag = tagInput.trim();
@@ -22,47 +27,47 @@ export default function AskForm() {
     setTagInput("");
   }
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setNeedLogin(false);
 
     const normalizedDiscipline = discipline.trim().replace(/\s+/g, " ");
 
     if (!normalizedDiscipline) {
-        setError("Вкажи назву дисципліни.");
-        return;
+      setError("Вкажи назву дисципліни.");
+      return;
     }
 
-    const questions = JSON.parse(
-        localStorage.getItem("studentqa-questions") || "[]"
-    );
+    if (!localStorage.getItem("token")) {
+      setNeedLogin(true);
+      setError("Щоб створити запитання, потрібно увійти в обліковий запис.");
+      return;
+    }
 
-    const question = {
-        id: Date.now(),
-        title,
-        body,
-        discipline: normalizedDiscipline,
-        tags,
-        score: 0,
-        author_id: 0,
-        author_name: "Демо-користувач",
-        answers_count: 0,
-        moderation_status: "approved",
-        created_at: new Date().toISOString(),
-    };
+    setLoading(true);
+    try {
+      // Запитання зберігається на сервері й проходить AI-модерацію (1–3 секунди)
+      const created = await api<{ id: number }>("/questions", {
+        method: "POST",
+        body: JSON.stringify({
+          title: title.trim(),
+          body: body.trim(),
+          discipline: normalizedDiscipline,
+          tags,
+        }),
+      });
 
-    localStorage.setItem(
-        "studentqa-questions",
-        JSON.stringify([question, ...questions])
-    );
-
-    // Повідомляємо інші компоненти про нове запитання
-    window.dispatchEvent(
-        new Event("studentqa-questions-updated")
-    );
-
-    setError("Запитання успішно опубліковано!");
-}
+      window.dispatchEvent(new Event("studentqa-questions-updated"));
+      router.push(`/questions/${created.id}`);
+      router.refresh();
+    } catch (err) {
+      // Якщо AI відхилив запитання, тут буде причина: «...не пройшло модерацію: <причина>»
+      setError(err instanceof Error ? err.message : "Не вдалося створити запитання");
+    } finally {
+      setLoading(false);
+    }
+  }
 
   return (
     <form
@@ -155,14 +160,23 @@ export default function AskForm() {
         </div>
 
         {error && (
-          <p role="status" className="mt-4 text-xs text-[#5145e5]">
-            {error}
+          <p role="alert" className="mt-4 text-xs text-red-600">
+            {error}{" "}
+            {needLogin && (
+              <Link href="/login" className="font-semibold text-[#5145e5] hover:underline">
+                Увійти →
+              </Link>
+            )}
           </p>
         )}
 
         <div className="mt-6 flex justify-end">
-          <button className="inline-flex items-center gap-2 rounded-lg bg-[#5145e5] px-5 py-3 text-xs font-semibold text-white">
-            <Send size={14} /> Опублікувати запитання
+          <button
+            type="submit"
+            disabled={loading}
+            className="inline-flex items-center gap-2 rounded-lg bg-[#5145e5] px-5 py-3 text-xs font-semibold text-white disabled:opacity-60"
+          >
+            <Send size={14} /> {loading ? "Перевіряємо запитання…" : "Опублікувати запитання"}
           </button>
         </div>
       </div>

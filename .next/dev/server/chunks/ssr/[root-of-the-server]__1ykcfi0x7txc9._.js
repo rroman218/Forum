@@ -676,7 +676,9 @@ async function api(path, options = {}) {
     });
     const data = await res.json().catch(()=>({}));
     if (!res.ok) {
-        throw new Error(data.error || `Помилка запиту (${res.status})`);
+        const base = data.error || `Помилка запиту (${res.status})`;
+        // 422 від модерації містить ще й reason: показуємо його користувачу
+        throw new Error(data.reason ? `${base}: ${data.reason}` : base);
     }
     return data;
 }

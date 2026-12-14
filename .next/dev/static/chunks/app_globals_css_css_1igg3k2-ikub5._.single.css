@@ -420,6 +420,13 @@
     overflow: hidden;
   }
 
+  .line-clamp-3 {
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    display: -webkit-box;
+    overflow: hidden;
+  }
+
   .block {
     display: block;
   }
@@ -750,8 +757,16 @@
     border-color: #f0f2f6;
   }
 
+  .border-\[\#f3c7c7\] {
+    border-color: #f3c7c7;
+  }
+
   .bg-\[\#5145e5\] {
     background-color: #5145e5;
+  }
+
+  .bg-\[\#e8f7ee\] {
+    background-color: #e8f7ee;
   }
 
   .bg-\[\#eaf8f0\] {
@@ -782,6 +797,10 @@
     background-color: #f1efff;
   }
 
+  .bg-\[\#f1f0ff\] {
+    background-color: #f1f0ff;
+  }
+
   .bg-\[\#f2f3f9\] {
     background-color: #f2f3f9;
   }
@@ -800,6 +819,14 @@
 
   .bg-\[\#f8f9fc\] {
     background-color: #f8f9fc;
+  }
+
+  .bg-\[\#fdecec\] {
+    background-color: #fdecec;
+  }
+
+  .bg-\[\#fff4de\] {
+    background-color: #fff4de;
   }
 
   .bg-white {
@@ -874,6 +901,10 @@
 
   .px-5 {
     padding-inline: calc(var(--spacing) * 5);
+  }
+
+  .py-0\.5 {
+    padding-block: calc(var(--spacing) * .5);
   }
 
   .py-1 {
@@ -1053,8 +1084,16 @@
     color: #1e2b45;
   }
 
+  .text-\[\#1e7a46\] {
+    color: #1e7a46;
+  }
+
   .text-\[\#2e3155\] {
     color: #2e3155;
+  }
+
+  .text-\[\#5b6678\] {
+    color: #5b6678;
   }
 
   .text-\[\#6e7b91\] {
@@ -1209,6 +1248,14 @@
     color: #a5afbf;
   }
 
+  .text-\[\#b26a00\] {
+    color: #b26a00;
+  }
+
+  .text-\[\#c0392b\] {
+    color: #c0392b;
+  }
+
   .text-red-600 {
     color: var(--color-red-600);
   }
@@ -1270,6 +1317,14 @@
       background-color: #eeecff;
     }
 
+    .hover\:bg-\[\#f5f6fb\]:hover {
+      background-color: #f5f6fb;
+    }
+
+    .hover\:bg-\[\#fdf2f2\]:hover {
+      background-color: #fdf2f2;
+    }
+
     .hover\:bg-white:hover {
       background-color: var(--color-white);
     }
@@ -1304,6 +1359,14 @@
     .focus\:ring-\[\#5145e5\]\/10:focus {
       --tw-ring-color: lab(39.3213% 42.4052 -81.0517 / .1);
     }
+  }
+
+  .disabled\:opacity-50:disabled {
+    opacity: .5;
+  }
+
+  .disabled\:opacity-60:disabled {
+    opacity: .6;
   }
 
   @media (min-width: 40rem) {
