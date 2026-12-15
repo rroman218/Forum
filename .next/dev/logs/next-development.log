@@ -1,4 +1,4 @@
-{"timestamp":"00:00:07.167","source":"Server","level":"WARN","message":"⚠ Slow filesystem detected. The benchmark took 263ms. If \\\\?\\D:\\~~~УНІВЕРСИТЕТ~~~~\\pr\\Forum\\.next\\dev is a network drive, consider moving it to a local folder.\nSee more: https://nextjs.org/docs/app/guides/local-development"}
-{"timestamp":"00:00:08.200","source":"Server","level":"LOG","message":""}
-{"timestamp":"00:01:11.501","source":"Server","level":"LOG","message":"○ Compiling / ..."}
-{"timestamp":"00:01:39.806","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}
+{"timestamp":"00:00:41.617","source":"Server","level":"WARN","message":"⚠ Slow filesystem detected. The benchmark took 741ms. If \\\\?\\D:\\~~~УНІВЕРСИТЕТ~~~~\\pr\\Forum\\.next\\dev is a network drive, consider moving it to a local folder.\nSee more: https://nextjs.org/docs/app/guides/local-development"}
+{"timestamp":"00:00:46.385","source":"Server","level":"LOG","message":""}
+{"timestamp":"00:00:49.608","source":"Server","level":"LOG","message":"○ Compiling / ..."}
+{"timestamp":"00:01:46.699","source":"Browser","level":"INFO","message":"Download the React DevTools for a better development experience: https://react.dev/link/react-devtools"}

@@ -1,5 +1,6 @@
 {
   "/moderation/page": "app/moderation/page.js",
   "/page": "app/page.js",
-  "/profile/page": "app/profile/page.js"
+  "/search/page": "app/search/page.js",
+  "/topics/page": "app/topics/page.js"
 }
