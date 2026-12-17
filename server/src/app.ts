@@ -5,6 +5,7 @@ import authRoutes from './routes/auth';
 import questionRoutes from './routes/questions';
 import answerRoutes from './routes/answers';
 import userRoutes from './routes/users';
+import moderationRoutes from './routes/moderation';
 
 const app = express();
 const PORT = 4000;
@@ -17,6 +18,7 @@ app.use('/api', authRoutes);
 app.use('/api', questionRoutes);
 app.use('/api', answerRoutes);
 app.use('/api', userRoutes);
+app.use('/api', moderationRoutes);
 
 app.use((req: Request, res: Response) => {
   res.status(404).json({ error: 'Маршрут не знайдено' });

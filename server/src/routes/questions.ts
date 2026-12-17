@@ -9,6 +9,14 @@ const router = Router();
 
 const asString = (value: unknown): string | undefined => (typeof value === 'string' && value ? value : undefined);
 
+const parseId = (rawId: string | string[] | undefined): number | null => {
+  const value = Array.isArray(rawId) ? rawId[0] : rawId;
+  if (typeof value !== 'string' || !/^\d+$/.test(value)) return null;
+  const id = Number(value);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+};
+
+
 router.get('/questions', async (req, res) => {
   const search = asString(req.query.search);
   const discipline = asString(req.query.discipline);
@@ -58,7 +66,13 @@ router.get('/disciplines', async (req, res) => {
 });
 
 router.get('/questions/:id', async (req, res) => {
-  const result = await pool.query(QUESTION_SELECT + ' WHERE q.id = $1', [req.params.id]);
+  const questionId = parseId(req.params.id);
+  if (!questionId) {
+    res.status(400).json({ error: 'Некоректний ID запитання' });
+    return;
+  }
+
+  const result = await pool.query(QUESTION_SELECT + ' WHERE q.id = $1', [questionId]);
   const question = result.rows[0];
   if (!question) {
     res.status(404).json({ error: 'Запитання не знайдено' });
@@ -104,7 +118,13 @@ router.post('/questions', requireAuth, aiLimiter, async (req, res) => {
 });
 
 router.put('/questions/:id', requireAuth, aiLimiter, async (req, res) => {
-  const found = await pool.query<QuestionRow>('SELECT * FROM questions WHERE id = $1', [req.params.id]);
+  const questionId = parseId(req.params.id);
+  if (!questionId) {
+    res.status(400).json({ error: 'Некоректний ID запитання' });
+    return;
+  }
+
+  const found = await pool.query<QuestionRow>('SELECT * FROM questions WHERE id = $1', [questionId]);
   const old = found.rows[0];
 
   if (!old) {
@@ -148,7 +168,13 @@ router.put('/questions/:id', requireAuth, aiLimiter, async (req, res) => {
 });
 
 router.delete('/questions/:id', requireAuth, async (req, res) => {
-  const found = await pool.query<QuestionRow>('SELECT author_id FROM questions WHERE id = $1', [req.params.id]);
+  const questionId = parseId(req.params.id);
+  if (!questionId) {
+    res.status(400).json({ error: 'Некоректний ID запитання' });
+    return;
+  }
+
+  const found = await pool.query<QuestionRow>('SELECT author_id FROM questions WHERE id = $1', [questionId]);
   const question = found.rows[0];
 
   if (!question) {
@@ -160,7 +186,7 @@ router.delete('/questions/:id', requireAuth, async (req, res) => {
     return;
   }
 
-  await pool.query('DELETE FROM questions WHERE id = $1', [req.params.id]);
+  await pool.query('DELETE FROM questions WHERE id = $1', [questionId]);
   res.status(204).end();
 });
 

@@ -1,14 +1,15 @@
 "use client";
 
-import { api } from "../lib/api";
-import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
 import { Plus, Send, X } from "lucide-react";
+import { api } from "../lib/api";
 
 type CreatedQuestion = {
   id: number;
   title: string;
-  moderation_status: string;
+  moderation_status?: string;
 };
 
 export default function AskForm() {
@@ -19,6 +20,7 @@ export default function AskForm() {
   const [tagInput, setTagInput] = useState("");
   const [tags, setTags] = useState<string[]>([]);
   const [error, setError] = useState("");
+  const [needLogin, setNeedLogin] = useState(false);
   const [loading, setLoading] = useState(false);
 
   function addTag() {
@@ -32,6 +34,7 @@ export default function AskForm() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setNeedLogin(false);
 
     const normalizedDiscipline = discipline.trim().replace(/\s+/g, " ");
     if (!normalizedDiscipline) {
@@ -41,12 +44,14 @@ export default function AskForm() {
 
     const token = localStorage.getItem("token");
     if (!token) {
+      setNeedLogin(true);
       router.push("/login?callbackUrl=/ask");
       return;
     }
 
     setLoading(true);
     try {
+      // Запитання зберігається на сервері з author_id з JWT та проходить модерацію
       const created = await api<CreatedQuestion>("/questions", {
         method: "POST",
         body: JSON.stringify({
@@ -57,8 +62,8 @@ export default function AskForm() {
         }),
       });
 
-      // Запитання зберігається на сервері з author_id з JWT.
-      // Після успішної публікації відкриваємо власний профіль.
+      window.dispatchEvent(new Event("studentqa-questions-updated"));
+
       if (created.moderation_status === "needs_review") {
         setError("Запитання надіслано та очікує перевірки модератором.");
         return;
@@ -151,7 +156,16 @@ export default function AskForm() {
           ))}
         </div>
 
-        {error && <p role="status" className="mt-4 text-xs text-[#5145e5]">{error}</p>}
+        {error && (
+          <p role="status" className="mt-4 text-xs text-[#5145e5]">
+            {error}{" "}
+            {needLogin && (
+              <Link href="/login?callbackUrl=/ask" className="font-semibold underline">
+                Увійти →
+              </Link>
+            )}
+          </p>
+        )}
 
         <div className="mt-6 flex justify-end">
           <button
@@ -159,7 +173,7 @@ export default function AskForm() {
             disabled={loading}
             className="inline-flex items-center gap-2 rounded-lg bg-[#5145e5] px-5 py-3 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <Send size={14} /> {loading ? "Публікація..." : "Опублікувати запитання"}
+            <Send size={14} /> {loading ? "Перевіряємо запитання…" : "Опублікувати запитання"}
           </button>
         </div>
       </div>
