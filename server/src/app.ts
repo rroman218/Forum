@@ -5,6 +5,7 @@ import authRoutes from './routes/auth';
 import questionRoutes from './routes/questions';
 import answerRoutes from './routes/answers';
 import userRoutes from './routes/users';
+import { ensureSchema } from './db';
 
 const app = express();
 const PORT = 4000;
@@ -27,6 +28,14 @@ app.use((err: Error, req: Request, res: Response, next: NextFunction) => {
   res.status(500).json({ error: 'Помилка сервера' });
 });
 
-app.listen(PORT, () => {
-  console.log(`Сервер працює: http://localhost:${PORT}`);
+async function startServer() {
+  await ensureSchema();
+  app.listen(PORT, () => {
+    console.log(`Сервер працює: http://localhost:${PORT}`);
+  });
+}
+
+startServer().catch((error) => {
+  console.error('Не вдалося підготувати базу даних:', error);
+  process.exit(1);
 });

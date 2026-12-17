@@ -58,6 +58,15 @@ router.get('/disciplines', async (req, res) => {
 });
 
 router.get('/questions/:id', async (req, res) => {
+  const viewed = await pool.query(
+    'UPDATE questions SET views = views + 1 WHERE id = $1 RETURNING id',
+    [req.params.id]
+  );
+  if (!viewed.rows[0]) {
+    res.status(404).json({ error: 'Запитання не знайдено' });
+    return;
+  }
+
   const result = await pool.query(QUESTION_SELECT + ' WHERE q.id = $1', [req.params.id]);
   const question = result.rows[0];
   if (!question) {

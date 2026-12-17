@@ -19,6 +19,7 @@ CREATE TABLE questions (
   author_id   INT          NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   tags        TEXT[]       DEFAULT '{}',
   score       INT          DEFAULT 0,
+  views       INT          DEFAULT 0,
   created_at  TIMESTAMP    DEFAULT now(),
   updated_at  TIMESTAMP    DEFAULT now()
 );

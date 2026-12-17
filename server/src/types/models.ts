@@ -14,6 +14,7 @@ export interface QuestionRow {
   author_id: number;
   tags: string[];
   score: number;
+  views: number;
   moderation_status: string;
   created_at: Date;
   updated_at: Date;
