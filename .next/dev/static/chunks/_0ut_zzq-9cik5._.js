@@ -287,9 +287,11 @@ var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$search$2e$mjs__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__Search$3e$__ = __turbopack_context__.i("[project]/node_modules/lucide-react/dist/esm/icons/search.mjs [app-client] (ecmascript) <export default as Search>");
 var __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$lucide$2d$react$2f$dist$2f$esm$2f$icons$2f$sliders$2d$horizontal$2e$mjs__$5b$app$2d$client$5d$__$28$ecmascript$29$__$3c$export__default__as__SlidersHorizontal$3e$__ = __turbopack_context__.i("[project]/node_modules/lucide-react/dist/esm/icons/sliders-horizontal.mjs [app-client] (ecmascript) <export default as SlidersHorizontal>");
 var __TURBOPACK__imported__module__$5b$project$5d2f$components$2f$QuestionFeed$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/components/QuestionFeed.tsx [app-client] (ecmascript)");
+var __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$api$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__ = __turbopack_context__.i("[project]/lib/api.ts [app-client] (ecmascript)");
 ;
 var _s = __turbopack_context__.k.signature();
 "use client";
+;
 ;
 ;
 ;
@@ -297,28 +299,31 @@ function SearchClient() {
     _s();
     const [query, setQuery] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])("");
     const [selectedTopic, setSelectedTopic] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(null);
-    const [questions, setQuestions] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$QuestionFeed$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["demoQuestions"]);
+    const [questions, setQuestions] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])([]);
+    const [loading, setLoading] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])(true);
+    const [error, setError] = (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useState"])("");
     (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$index$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["useEffect"])({
         "SearchClient.useEffect": ()=>{
-            function loadQuestions() {
+            let active = true;
+            const topic = new URLSearchParams(window.location.search).get("topic");
+            setSelectedTopic(topic);
+            async function loadQuestions() {
                 try {
-                    const savedQuestions = JSON.parse(localStorage.getItem("studentqa-questions") || "[]");
-                    setQuestions([
-                        ...__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$QuestionFeed$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["demoQuestions"],
-                        ...savedQuestions
-                    ]);
-                } catch  {
-                    setQuestions(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$QuestionFeed$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["demoQuestions"]);
+                    const params = new URLSearchParams();
+                    if (topic) params.set("discipline", topic);
+                    const suffix = params.toString();
+                    const data = await (0, __TURBOPACK__imported__module__$5b$project$5d2f$lib$2f$api$2e$ts__$5b$app$2d$client$5d$__$28$ecmascript$29$__["api"])(`/questions${suffix ? `?${suffix}` : ""}`);
+                    if (active) setQuestions(data);
+                } catch (e) {
+                    if (active) setError(e instanceof Error ? e.message : "Не вдалося завантажити запитання.");
+                } finally{
+                    if (active) setLoading(false);
                 }
             }
-            setSelectedTopic(new URLSearchParams(window.location.search).get("topic"));
             loadQuestions();
-            window.addEventListener("studentqa-questions-updated", loadQuestions);
-            window.addEventListener("storage", loadQuestions);
             return ({
                 "SearchClient.useEffect": ()=>{
-                    window.removeEventListener("studentqa-questions-updated", loadQuestions);
-                    window.removeEventListener("storage", loadQuestions);
+                    active = false;
                 }
             })["SearchClient.useEffect"];
         }
@@ -327,23 +332,18 @@ function SearchClient() {
         "SearchClient.useMemo[results]": ()=>{
             const value = query.trim().toLocaleLowerCase("uk");
             return questions.filter({
-                "SearchClient.useMemo[results]": (question)=>{
-                    const matchesTopic = selectedTopic ? question.discipline.trim().toLocaleLowerCase("uk") === selectedTopic.trim().toLocaleLowerCase("uk") : true;
-                    const matchesQuery = !value || [
-                        question.title,
-                        question.body,
-                        question.discipline,
-                        ...question.tags
+                "SearchClient.useMemo[results]": (q)=>!value || [
+                        q.title,
+                        q.body,
+                        q.discipline,
+                        ...q.tags || []
                     ].some({
-                        "SearchClient.useMemo[results]": (item)=>item.toLocaleLowerCase("uk").includes(value)
-                    }["SearchClient.useMemo[results]"]);
-                    return matchesTopic && matchesQuery;
-                }
+                        "SearchClient.useMemo[results]": (item)=>(item || "").toLocaleLowerCase("uk").includes(value)
+                    }["SearchClient.useMemo[results]"])
             }["SearchClient.useMemo[results]"]);
         }
     }["SearchClient.useMemo[results]"], [
         query,
-        selectedTopic,
         questions
     ]);
     return /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["Fragment"], {
@@ -361,29 +361,29 @@ function SearchClient() {
                                     className: "text-[#8995a8]"
                                 }, void 0, false, {
                                     fileName: "[project]/components/SearchClient.tsx",
-                                    lineNumber: 83,
-                                    columnNumber: 25
+                                    lineNumber: 41,
+                                    columnNumber: 123
                                 }, this),
                                 /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("input", {
                                     value: query,
-                                    onChange: (event)=>setQuery(event.target.value),
+                                    onChange: (e)=>setQuery(e.target.value),
                                     placeholder: "Введи ключові слова, тему або тег...",
                                     className: "h-11 w-full text-xs outline-none"
                                 }, void 0, false, {
                                     fileName: "[project]/components/SearchClient.tsx",
-                                    lineNumber: 85,
-                                    columnNumber: 25
+                                    lineNumber: 41,
+                                    columnNumber: 170
                                 }, this)
                             ]
                         }, void 0, true, {
                             fileName: "[project]/components/SearchClient.tsx",
-                            lineNumber: 82,
-                            columnNumber: 21
+                            lineNumber: 41,
+                            columnNumber: 35
                         }, this)
                     }, void 0, false, {
                         fileName: "[project]/components/SearchClient.tsx",
-                        lineNumber: 81,
-                        columnNumber: 17
+                        lineNumber: 41,
+                        columnNumber: 7
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                         className: "mt-3 flex items-center gap-2 text-[10px] text-[#8995a8]",
@@ -392,21 +392,21 @@ function SearchClient() {
                                 size: 13
                             }, void 0, false, {
                                 fileName: "[project]/components/SearchClient.tsx",
-                                lineNumber: 95,
-                                columnNumber: 21
+                                lineNumber: 42,
+                                columnNumber: 80
                             }, this),
                             "Пошук за заголовком і текстом запитання"
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/SearchClient.tsx",
-                        lineNumber: 94,
-                        columnNumber: 17
+                        lineNumber: 42,
+                        columnNumber: 7
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/components/SearchClient.tsx",
-                lineNumber: 80,
-                columnNumber: 13
+                lineNumber: 40,
+                columnNumber: 5
             }, this),
             /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                 className: "mt-5 flex items-center justify-between",
@@ -416,8 +416,8 @@ function SearchClient() {
                         children: selectedTopic ? `Запитання: ${selectedTopic}` : "Результати пошуку"
                     }, void 0, false, {
                         fileName: "[project]/components/SearchClient.tsx",
-                        lineNumber: 101,
-                        columnNumber: 17
+                        lineNumber: 44,
+                        columnNumber: 61
                     }, this),
                     /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("span", {
                         className: "text-[10px] text-[#98a3b3]",
@@ -427,23 +427,38 @@ function SearchClient() {
                         ]
                     }, void 0, true, {
                         fileName: "[project]/components/SearchClient.tsx",
-                        lineNumber: 107,
-                        columnNumber: 17
+                        lineNumber: 44,
+                        columnNumber: 169
                     }, this)
                 ]
             }, void 0, true, {
                 fileName: "[project]/components/SearchClient.tsx",
-                lineNumber: 100,
-                columnNumber: 13
+                lineNumber: 44,
+                columnNumber: 5
             }, this),
-            /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
+            loading ? /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
+                className: "mt-3 rounded-xl bg-white p-6 text-center text-xs text-[#8995a8]",
+                children: "Завантаження запитань..."
+            }, void 0, false, {
+                fileName: "[project]/components/SearchClient.tsx",
+                lineNumber: 45,
+                columnNumber: 16
+            }, this) : error ? /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
+                role: "alert",
+                className: "mt-3 rounded-xl bg-white p-6 text-xs text-red-600",
+                children: error
+            }, void 0, false, {
+                fileName: "[project]/components/SearchClient.tsx",
+                lineNumber: 45,
+                columnNumber: 134
+            }, this) : /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                 className: "mt-3 grid gap-3",
-                children: results.length ? results.map((item)=>/*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$QuestionFeed$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["QuestionCard"], {
-                        q: item
-                    }, item.id, false, {
+                children: results.length ? results.map((q)=>/*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])(__TURBOPACK__imported__module__$5b$project$5d2f$components$2f$QuestionFeed$2e$tsx__$5b$app$2d$client$5d$__$28$ecmascript$29$__["QuestionCard"], {
+                        q: q
+                    }, q.id, false, {
                         fileName: "[project]/components/SearchClient.tsx",
-                        lineNumber: 115,
-                        columnNumber: 25
+                        lineNumber: 45,
+                        columnNumber: 296
                     }, this)) : /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("div", {
                     className: "rounded-xl border border-dashed border-[#dfe4ed] bg-white p-10 text-center",
                     children: [
@@ -451,44 +466,44 @@ function SearchClient() {
                             className: "mx-auto text-[#a5afbf]"
                         }, void 0, false, {
                             fileName: "[project]/components/SearchClient.tsx",
-                            lineNumber: 119,
-                            columnNumber: 25
+                            lineNumber: 45,
+                            columnNumber: 425
                         }, this),
                         /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
                             className: "mt-3 text-sm font-semibold",
                             children: "Нічого не знайдено"
                         }, void 0, false, {
                             fileName: "[project]/components/SearchClient.tsx",
-                            lineNumber: 121,
-                            columnNumber: 25
+                            lineNumber: 45,
+                            columnNumber: 470
                         }, this),
                         /*#__PURE__*/ (0, __TURBOPACK__imported__module__$5b$project$5d2f$node_modules$2f$next$2f$dist$2f$compiled$2f$react$2f$jsx$2d$dev$2d$runtime$2e$js__$5b$app$2d$client$5d$__$28$ecmascript$29$__["jsxDEV"])("p", {
                             className: "mt-1 text-xs text-[#8995a8]",
                             children: "Спробуй змінити пошуковий запит."
                         }, void 0, false, {
                             fileName: "[project]/components/SearchClient.tsx",
-                            lineNumber: 125,
-                            columnNumber: 25
+                            lineNumber: 45,
+                            columnNumber: 534
                         }, this)
                     ]
                 }, void 0, true, {
                     fileName: "[project]/components/SearchClient.tsx",
-                    lineNumber: 118,
-                    columnNumber: 21
+                    lineNumber: 45,
+                    columnNumber: 333
                 }, this)
             }, void 0, false, {
                 fileName: "[project]/components/SearchClient.tsx",
-                lineNumber: 112,
-                columnNumber: 13
+                lineNumber: 45,
+                columnNumber: 226
             }, this)
         ]
     }, void 0, true, {
         fileName: "[project]/components/SearchClient.tsx",
-        lineNumber: 79,
-        columnNumber: 9
+        lineNumber: 39,
+        columnNumber: 10
     }, this);
 }
-_s(SearchClient, "rjXnBzO4mqQArDSiMhHIrpyyMPk=");
+_s(SearchClient, "nWJ8REAGuz05q0UTBasllP++F+c=");
 _c = SearchClient;
 var _c;
 __turbopack_context__.k.register(_c, "SearchClient");

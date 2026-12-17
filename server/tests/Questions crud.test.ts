@@ -1,10 +1,10 @@
-// Тести CRUD, валідації, статусів 400/401/403/404, JWT та захисту від mass assignment для запитань.
+// CRUD, validation, 400/401/403/404 statuses, JWT, and mass-assignment protection tests for questions.
 import { describe, it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import jwt from 'jsonwebtoken';
 import { setup, getAiCalls, validQuestion, TARAS, ROMA } from './helpers';
 
-describe('CRUD та валідація запитань', () => {
+describe('Questions CRUD and validation', () => {
   let t: Awaited<ReturnType<typeof setup>>;
 
   before(async () => {
@@ -19,7 +19,7 @@ describe('CRUD та валідація запитань', () => {
     await t.reset();
   });
 
-  it('створення, читання та оновлення власного запитання', async () => {
+  it('creates, reads, and updates own question', async () => {
     const created = await t.call('POST', '/questions', TARAS, validQuestion);
     assert.equal(created.status, 201);
     assert.ok(typeof created.body.id === 'number');
@@ -30,25 +30,25 @@ describe('CRUD та валідація запитань', () => {
     assert.equal(fetched.body.id, created.body.id);
 
     const updated = await t.call('PUT', `/questions/${created.body.id}`, TARAS, {
-      title: 'Оновлений заголовок про нормалізацію БД',
-      body: 'Оновлений зміст запитання з поясненням 1NF, 2NF та 3NF.',
+      title: 'Updated title about database normalization',
+      body: 'Updated question body explaining 1NF, 2NF, and 3NF.',
     });
     assert.equal(updated.status, 200);
-    assert.equal(updated.body.title, 'Оновлений заголовок про нормалізацію БД');
+    assert.equal(updated.body.title, 'Updated title about database normalization');
   });
 
-  it('повертає 404 для неіснуючого id запитання', async () => {
+  it('returns 404 for a non-existent question id', async () => {
     const res = await t.call('GET', '/questions/999999');
     assert.equal(res.status, 404);
   });
 
-  it('повертає 400 (або 404) для некоректного формату id без виклику AI', async () => {
+  it('returns 400 (or 404) for invalid id format without calling AI', async () => {
     const res = await t.call('GET', '/questions/not-a-number');
-    assert.ok([400, 404].includes(res.status), `Очікувався 400 або 404, отримано ${res.status}`);
+    assert.ok([400, 404].includes(res.status), `Expected 400 or 404, got ${res.status}`);
     assert.equal(getAiCalls(), 0);
   });
 
-  it('відхиляє запит із невалідним або підробленим JWT (401) без виклику AI', async () => {
+  it('rejects request with invalid or forged JWT (401) without calling AI', async () => {
     const forgedToken = jwt.sign({ userId: TARAS }, 'wrong-secret');
     const res = await fetch(
       `http://127.0.0.1:${(t.pool as any)._port ?? ''}/api/questions`,
@@ -62,13 +62,13 @@ describe('CRUD та валідація запитань', () => {
       }
     ).catch(() => null);
 
-    // Використовуємо стандартний call із підміненим заголовком через прямий fetch до сервера
+    // Use direct fetch to send a forged Authorization header without using the standard call helper.
     assert.ok(res === null || res.status === 401);
     assert.equal(getAiCalls(), 0);
   });
 
-  it('ігнорує або блокує спробу підмінити moderation_status при створенні запитання', async () => {
-    // Навіть якщо клієнт передає moderation_status: 'approved', при режимі needs_review запитання не має примусово стати approved
+  it('ignores or blocks attempts to spoof moderation_status when creating a question', async () => {
+    // Even if the client passes moderation_status: 'approved', in needs_review mode it must not be forced to approved
     const res = await t.call('POST', '/questions', TARAS, {
       ...validQuestion,
       moderation_status: 'approved',
@@ -80,7 +80,7 @@ describe('CRUD та валідація запитань', () => {
     }
   });
 
-  it('забороняє видалення чужого запитання (403) і дозволяє автору видалити своє', async () => {
+  it('forbids deleting another user\'s question (403) and allows the author to delete their own', async () => {
     const created = await t.call('POST', '/questions', TARAS, validQuestion);
     assert.equal(created.status, 201);
     const id = created.body.id;

@@ -1,9 +1,9 @@
-// Ручна модерація: ролі, черга, рішення модератора. AI тут не викликається.
+// Manual moderation: roles, queue, moderator decisions. AI is not called here.
 import { describe, it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { setup, TARAS, MODERATOR } from './helpers';
 
-describe('Ручна модерація', () => {
+describe('Manual moderation', () => {
   let t: Awaited<ReturnType<typeof setup>>;
   before(async () => { t = await setup(); });
   after(async () => { await t.close(); });
@@ -12,12 +12,12 @@ describe('Ручна модерація', () => {
   const status = async (table: string, id: number) =>
     (await t.pool.query(`SELECT moderation_status FROM ${table} WHERE id = $1`, [id])).rows[0].moderation_status;
 
-  it('TC-11: черга недоступна без входу (401) і звичайному користувачу (403)', async () => {
+  it('TC-11: queue is unavailable without login (401) and for regular user (403)', async () => {
     assert.equal((await t.call('GET', '/moderation/queue')).status, 401);
     assert.equal((await t.call('GET', '/moderation/queue', TARAS)).status, 403);
   });
 
-  it('TC-12: модератор бачить чергу з причиною AI, схвалених там немає', async () => {
+  it('TC-12: moderator sees queue with AI reason, approved items are excluded', async () => {
     const id = await t.seed('question', 'needs_review');
     const res = await t.call('GET', '/moderation/queue', MODERATOR);
     assert.equal(res.status, 200);
@@ -25,7 +25,7 @@ describe('Ручна модерація', () => {
     assert.equal(res.body[0].reason, 'Not sure');
   });
 
-  it('TC-13: модератор схвалює: статус змінюється, рішення і автор рішення збережені', async () => {
+  it('TC-13: moderator approves: status changes, decision and reviewer are saved', async () => {
     const id = await t.seed('question', 'needs_review');
     const res = await t.call('PATCH', `/moderation/question/${id}`, MODERATOR, { verdict: 'approved' });
     assert.equal(res.status, 200);
@@ -36,28 +36,28 @@ describe('Ручна модерація', () => {
     assert.equal((await t.call('GET', '/moderation/queue', MODERATOR)).body.length, 0);
   });
 
-  it('TC-14: модератор відхиляє: запитання зникає зі списку', async () => {
+  it('TC-14: moderator rejects: question disappears from list', async () => {
     const id = await t.seed('question', 'needs_review');
     await t.call('PATCH', `/moderation/question/${id}`, MODERATOR, { verdict: 'rejected' });
     assert.equal(await status('questions', id), 'rejected');
     assert.ok(!(await t.call('GET', '/questions')).body.some((q: { id: number }) => q.id === id));
   });
 
-  it('TC-15: звичайний користувач не може приймати рішення (403), статус не змінюється', async () => {
+  it('TC-15: regular user cannot make decisions (403), status does not change', async () => {
     const id = await t.seed('question', 'needs_review');
     const res = await t.call('PATCH', `/moderation/question/${id}`, TARAS, { verdict: 'approved' });
     assert.equal(res.status, 403);
     assert.equal(await status('questions', id), 'needs_review');
   });
 
-  it('TC-16: некоректні дані: 400 для verdict, 404 для типу та id', async () => {
+  it('TC-16: invalid input: 400 for verdict, 404 for type and id', async () => {
     const id = await t.seed('question', 'needs_review');
     assert.equal((await t.call('PATCH', `/moderation/question/${id}`, MODERATOR, { verdict: 'maybe' })).status, 400);
     assert.equal((await t.call('PATCH', `/moderation/comment/${id}`, MODERATOR, { verdict: 'approved' })).status, 404);
     assert.equal((await t.call('PATCH', '/moderation/question/9999', MODERATOR, { verdict: 'approved' })).status, 404);
   });
 
-  it('TC-17: помилку AI можна виправити: відхилене відновлюється модератором', async () => {
+  it('TC-17: AI error can be corrected: rejected item is restored by moderator', async () => {
     const id = await t.seed('question', 'rejected');
     const queue = await t.call('GET', '/moderation/queue?status=rejected', MODERATOR);
     assert.deepEqual(queue.body.map((i: { target_id: number }) => i.target_id), [id]);
@@ -65,7 +65,7 @@ describe('Ручна модерація', () => {
     assert.ok((await t.call('GET', '/questions')).body.some((q: { id: number }) => q.id === id));
   });
 
-  it('TC-18: у черзі є й відповіді (із заголовком запитання), їх теж можна схвалити', async () => {
+  it('TC-18: queue includes answers (with question title), they can also be approved', async () => {
     const id = await t.seed('answer', 'needs_review');
     const item = (await t.call('GET', '/moderation/queue', MODERATOR)).body[0];
     assert.equal(item.target_type, 'answer');
@@ -74,7 +74,7 @@ describe('Ручна модерація', () => {
     assert.equal(await status('answers', id), 'approved');
   });
 
-  it('TC-19: бейдж: підсумок враховує рішення людини, без перевірок повертається null', async () => {
+  it('TC-19: badge: summary reflects human decision, returns null without checks', async () => {
     const id = await t.seed('question', 'needs_review');
     assert.equal((await t.call('GET', `/moderation/question/${id}`)).body.final_verdict, 'needs_review');
     await t.call('PATCH', `/moderation/question/${id}`, MODERATOR, { verdict: 'approved' });
@@ -84,7 +84,7 @@ describe('Ручна модерація', () => {
     assert.equal((await t.call('GET', '/moderation/question/1')).body, null);
   });
 
-  it('TC-20: лічильники та доступ модератора', async () => {
+  it('TC-20: counters and moderator access', async () => {
     await t.seed('question', 'needs_review');
     await t.seed('question', 'needs_review');
     await t.seed('question', 'rejected');

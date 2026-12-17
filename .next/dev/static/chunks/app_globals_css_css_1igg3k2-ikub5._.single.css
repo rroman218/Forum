@@ -36,10 +36,14 @@
 
 @layer theme {
   :root, :host {
+    --color-red-500: #fb2c36;
     --color-red-600: #e40014;
+    --color-gray-400: #99a1af;
+    --color-gray-500: #6a7282;
     --color-white: #fff;
     --spacing: .25rem;
     --container-3xl: 48rem;
+    --container-5xl: 64rem;
     --text-xs: .75rem;
     --text-xs--line-height: calc(1 / .75);
     --text-sm: .875rem;
@@ -67,7 +71,10 @@
 
   @supports (color: lab(0% 0 0)) {
     :root, :host {
+      --color-red-500: lab(55.4814% 75.0732 48.8528);
       --color-red-600: lab(48.4493% 77.4328 61.5452);
+      --color-gray-400: lab(65.9269% -.832707 -8.17474);
+      --color-gray-500: lab(47.7841% -.393212 -10.0268);
     }
   }
 }
@@ -321,6 +328,10 @@
 @layer components;
 
 @layer utilities {
+  .visible {
+    visibility: visible;
+  }
+
   .sr-only {
     clip-path: inset(50%);
     white-space: nowrap;
@@ -475,10 +486,6 @@
     height: calc(var(--spacing) * 14);
   }
 
-  .h-16 {
-    height: calc(var(--spacing) * 16);
-  }
-
   .h-\[66px\] {
     height: 66px;
   }
@@ -523,16 +530,16 @@
     width: calc(var(--spacing) * 14);
   }
 
-  .w-16 {
-    width: calc(var(--spacing) * 16);
-  }
-
   .w-full {
     width: 100%;
   }
 
   .max-w-3xl {
     max-width: var(--container-3xl);
+  }
+
+  .max-w-5xl {
+    max-width: var(--container-5xl);
   }
 
   .max-w-\[410px\] {
@@ -667,6 +674,12 @@
     --tw-space-y-reverse: 0;
     margin-block-start: calc(calc(var(--spacing) * 5) * var(--tw-space-y-reverse));
     margin-block-end: calc(calc(var(--spacing) * 5) * calc(1 - var(--tw-space-y-reverse)));
+  }
+
+  :where(.space-y-6 > :not(:last-child)) {
+    --tw-space-y-reverse: 0;
+    margin-block-start: calc(calc(var(--spacing) * 6) * var(--tw-space-y-reverse));
+    margin-block-end: calc(calc(var(--spacing) * 6) * calc(1 - var(--tw-space-y-reverse)));
   }
 
   .gap-x-2 {
@@ -1256,6 +1269,18 @@
     color: #c0392b;
   }
 
+  .text-gray-400 {
+    color: var(--color-gray-400);
+  }
+
+  .text-gray-500 {
+    color: var(--color-gray-500);
+  }
+
+  .text-red-500 {
+    color: var(--color-red-500);
+  }
+
   .text-red-600 {
     color: var(--color-red-600);
   }
@@ -1317,6 +1342,10 @@
       background-color: #eeecff;
     }
 
+    .hover\:bg-\[\#f2f3f9\]:hover {
+      background-color: #f2f3f9;
+    }
+
     .hover\:bg-\[\#f5f6fb\]:hover {
       background-color: #f5f6fb;
     }
@@ -1359,6 +1388,10 @@
     .focus\:ring-\[\#5145e5\]\/10:focus {
       --tw-ring-color: lab(39.3213% 42.4052 -81.0517 / .1);
     }
+  }
+
+  .disabled\:cursor-not-allowed:disabled {
+    cursor: not-allowed;
   }
 
   .disabled\:opacity-50:disabled {
