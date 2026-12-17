@@ -44,7 +44,7 @@ export default function AuthLayout({
           <div>
             <span className="inline-block rounded bg-[#eeebff] px-2 py-1 text-[10px] font-medium text-[#5145e5]">
               {isLogin
-                ? "Твоя спільнота. Твої відповіді."
+                ? "Твоя спільнота. Твої коментарі."
                 : "Знання об'єднують"}
             </span>
 
@@ -92,14 +92,14 @@ export default function AuthLayout({
 
                 <Feature
                   icon={<MessagesSquare size={17} />}
-                  title="Отримуй зрозумілі відповіді"
+                  title="Долучайся до обговорень"
                   text="Пояснення від студентів, які пройшли цей шлях."
                 />
 
                 <Feature
                   icon={<HeartHandshake size={17} />}
                   title="Ділися власним досвідом"
-                  text="Твоя відповідь може змінити чиїсь знання."
+                  text="Твій коментар може допомогти іншим студентам."
                 />
               </div>
             )}

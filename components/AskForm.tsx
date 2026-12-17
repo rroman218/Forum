@@ -1,9 +1,10 @@
 "use client";
 
-import { api } from "../lib/api";
-import { useState, type FormEvent } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useEffect, useState, type FormEvent } from "react";
 import { Plus, Send, X } from "lucide-react";
+import { api } from "../lib/api";
 
 type CreatedQuestion = {
   id: number;
@@ -16,10 +17,27 @@ export default function AskForm() {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [discipline, setDiscipline] = useState("Програмування");
+  const [disciplineOptions, setDisciplineOptions] = useState<string[]>([]);
+  const [disciplineHint, setDisciplineHint] = useState("");
   const [tagInput, setTagInput] = useState("");
   const [tags, setTags] = useState<string[]>([]);
   const [error, setError] = useState("");
+  const [needLogin, setNeedLogin] = useState(false);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    api<{ discipline: string }[]>("/disciplines")
+      .then((items) => {
+        if (active) setDisciplineOptions(items.map((item) => item.discipline));
+      })
+      .catch(() => {
+        if (active) setDisciplineHint("Не вдалося завантажити підказки; нову дисципліну можна ввести вручну.");
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   function addTag() {
     const tag = tagInput.trim();
@@ -32,6 +50,7 @@ export default function AskForm() {
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
+    setNeedLogin(false);
 
     const normalizedDiscipline = discipline.trim().replace(/\s+/g, " ");
     if (!normalizedDiscipline) {
@@ -41,6 +60,7 @@ export default function AskForm() {
 
     const token = localStorage.getItem("token");
     if (!token) {
+      setNeedLogin(true);
       router.push("/login?callbackUrl=/ask");
       return;
     }
@@ -57,8 +77,8 @@ export default function AskForm() {
         }),
       });
 
-      // Запитання зберігається на сервері з author_id з JWT.
-      // Після успішної публікації відкриваємо власний профіль.
+      window.dispatchEvent(new Event("studentqa-questions-updated"));
+
       if (created.moderation_status === "needs_review") {
         setError("Запитання надіслано та очікує перевірки модератором.");
         return;
@@ -94,6 +114,7 @@ export default function AskForm() {
         <label className="auth-label mt-5" htmlFor="q-discipline">Дисципліна</label>
         <input
           id="q-discipline"
+          list="discipline-options"
           value={discipline}
           onChange={(event) => setDiscipline(event.target.value)}
           required
@@ -101,6 +122,12 @@ export default function AskForm() {
           placeholder="Наприклад, Програмування"
           className="auth-input-box"
         />
+        <datalist id="discipline-options">
+          {disciplineOptions.map((item) => <option key={item} value={item} />)}
+        </datalist>
+        <p className="mt-1 text-[10px] text-[#9aa5b5]">
+          {disciplineHint || "Вибери зі списку або введи нову — її буде створено автоматично."}
+        </p>
 
         <label className="auth-label mt-5" htmlFor="q-body">Детальний опис</label>
         <textarea
@@ -151,7 +178,16 @@ export default function AskForm() {
           ))}
         </div>
 
-        {error && <p role="status" className="mt-4 text-xs text-[#5145e5]">{error}</p>}
+        {error && (
+          <p role="status" className="mt-4 text-xs text-[#5145e5]">
+            {error}{" "}
+            {needLogin && (
+              <Link href="/login?callbackUrl=/ask" className="font-semibold underline">
+                Увійти →
+              </Link>
+            )}
+          </p>
+        )}
 
         <div className="mt-6 flex justify-end">
           <button
@@ -159,7 +195,7 @@ export default function AskForm() {
             disabled={loading}
             className="inline-flex items-center gap-2 rounded-lg bg-[#5145e5] px-5 py-3 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
           >
-            <Send size={14} /> {loading ? "Публікація..." : "Опублікувати запитання"}
+            <Send size={14} /> {loading ? "Перевіряємо запитання…" : "Опублікувати запитання"}
           </button>
         </div>
       </div>

@@ -1,6 +1,9 @@
 export const QUESTION_SELECT = `
   SELECT q.*, u.name AS author_name,
-         (SELECT COUNT(*)::int FROM answers a WHERE a.question_id = q.id) AS answers_count
+         (SELECT COUNT(*)::int FROM answers a
+          WHERE a.question_id = q.id AND a.moderation_status <> 'rejected') AS answers_count,
+         (SELECT COUNT(*)::int FROM comments c
+          WHERE c.question_id = q.id AND c.moderation_status = 'approved') AS comments_count
   FROM questions q
   JOIN users u ON u.id = q.author_id
 `;

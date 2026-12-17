@@ -13,10 +13,12 @@ psql studentqa -f schema.sql
 npm run dev
 ```
 
+`schema.sql` створює схему з нуля. При запуску сервер автоматично додає таблицю дисциплін, лічильник переглядів і таблицю коментарів до вже наявної бази.
+
 Потрібен файл `server/.env`:
 
 ```
-DATABASE_URL=postgresql://USER@localhost:5432/studentqa
+DATABASE_URL=postgresql://USER:PASSWORD@localhost:5432/studentqa
 JWT_SECRET=будь-який-довгий-рядок
 GROQ_API_KEY=ключ_groq
 GROQ_MODEL=openai/gpt-oss-120b
@@ -55,7 +57,7 @@ Authorization: Bearer <token>
 |---|---|
 | 400 | Невалідні дані (короткий заголовок, некоректний email тощо) |
 | 401 | Не увійшов або токен недійсний |
-| 403 | Немає прав (чуже запитання/відповідь) |
+| 403 | Немає прав (чуже запитання/відповідь або дія модератора) |
 | 404 | Не знайдено |
 | 409 | Email уже зареєстрований |
 | 422 | Текст не пройшов AI-модерацію (є поле `reason`) |
@@ -126,6 +128,8 @@ Authorization: Bearer <token>
     "author_id": 1,
     "author_name": "Тарас",
     "answers_count": 1,
+    "comments_count": 0,
+    "views": 4,
     "moderation_status": "approved",
     "created_at": "...",
     "updated_at": "..."
@@ -134,9 +138,7 @@ Authorization: Bearer <token>
 ```
 
 ### `GET /questions/:id`
-Одне запитання з відповідями. Найкраща відповідь іде першою.
-
-Відповідь: об'єкт запитання + поле `answers`:
+Одне запитання з відповідями та схваленими коментарями. Найкраща відповідь іде першою. Кожне успішне відкриття збільшує `views` на 1.
 ```json
 {
   "id": 1,
@@ -148,6 +150,18 @@ Authorization: Bearer <token>
       "author_id": 2,
       "author_name": "Рома",
       "is_accepted": true,
+      "moderation_status": "approved",
+      "created_at": "..."
+    }
+  ],
+  "views": 5,
+  "comments_count": 1,
+  "comments": [
+    {
+      "id": 3,
+      "body": "Дякую за пояснення!",
+      "author_id": 2,
+      "author_name": "Рома",
       "moderation_status": "approved",
       "created_at": "..."
     }
@@ -192,7 +206,7 @@ Authorization: Bearer <token>
 Відповідь — як у `POST /questions`. Чуже запитання → `403`.
 
 ### `DELETE /questions/:id` 🔒 (тільки автор)
-Видалити запитання разом з відповідями. Відповідь `204` (без тіла).
+Видалити запитання разом з відповідями та коментарями. Відповідь `204` (без тіла).
 
 ### `GET /tags`
 Усі теги з кількістю запитань:
@@ -201,7 +215,7 @@ Authorization: Bearer <token>
 ```
 
 ### `GET /disciplines`
-Усі дисципліни з кількістю запитань:
+Усі збережені дисципліни з кількістю запитань. Нова дисципліна створюється автоматично при публікації запитання:
 ```json
 [{ "discipline": "Математика", "count": 3 }]
 ```
@@ -233,6 +247,15 @@ Authorization: Bearer <token>
 
 Відповідь: оновлена відповідь з `"is_accepted": true` або `false`.
 
+## Коментарі
+
+### `POST /questions/:id/comments` 🔒
+Зберегти коментар до запитання. Доречні коментарі публікуються, образливі відхиляються, а недоречні або сумнівні надходять модератору на перевірку.
+```json
+{ "body": "Дякую за пояснення!" }
+```
+Правило: `body` має містити від 2 до 2000 символів. Відповідь `201` містить запис коментаря та результат модерації; відхилений коментар повертає `422`.
+
 ---
 
 ## Користувачі
@@ -247,6 +270,7 @@ Authorization: Bearer <token>
   "questions_count": 1,
   "answers_count": 2,
   "accepted_count": 0,
+  "comments_count": 2,
   "questions": [ /* запитання користувача */ ]
 }
 ```
@@ -342,9 +366,22 @@ interface Question {
   author_id: number;
   author_name: string;
   answers_count: number;
+  answers?: Answer[];
+  comments_count: number;
+  views: number;
   moderation_status: ModerationStatus;
   created_at: string;
   updated_at: string;
-  answers?: Answer[];
+  comments?: Comment[];
+}
+
+interface Comment {
+  id: number;
+  body: string;
+  question_id: number;
+  author_id: number;
+  author_name: string;
+  moderation_status: ModerationStatus;
+  created_at: string;
 }
 ```

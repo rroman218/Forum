@@ -9,7 +9,7 @@ export interface ModerationResult {
   confidence: number;
 }
 
-export const TABLES = { question: 'questions', answer: 'answers' } as const;
+export const TABLES = { question: 'questions', answer: 'answers', comment: 'comments' } as const;
 export type TargetType = keyof typeof TABLES;
 
 const API_URL = 'https://api.groq.com/openai/v1/chat/completions';
@@ -17,7 +17,7 @@ const MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
 const DAILY_LIMIT = Number(process.env.AI_DAILY_LIMIT || 20);
 const VERDICTS: Verdict[] = ['approved', 'rejected', 'needs_review'];
 
-const SYSTEM_PROMPT = `Ти модератор студентської платформи запитань і відповідей.
+const SYSTEM_PROMPT = `Ти модератор студентської платформи навчальних обговорень.
 Оціни текст у блоці <content> за критеріями:
 - стосується навчальної теми;
 - немає образ, спаму, реклами, шкідливого вмісту;
@@ -28,6 +28,13 @@ const SYSTEM_PROMPT = `Ти модератор студентської плат
 {"verdict":"approved","reason":"коротке пояснення українською","confidence":0.9}
 Поле verdict може бути лише: "approved", "rejected" або "needs_review".
 Поле confidence — число від 0 до 1.`;
+
+const COMMENT_GUIDELINES = `Для коментаря враховуй наведене в <content> запитання:
+- явні образи, приниження чи цькування відхиляй як "rejected";
+- коментар, що явно не стосується запитання, передавай модератору як "needs_review";
+- доречні ввічливі згода, незгода, подяка, уточнення, запитання чи пояснення схвалюй як "approved";
+- якщо доречність або тон неясні, обирай "needs_review", а не "rejected".
+Не відхиляй коментар лише через коротку згоду чи незгоду.`;
 
 const fallback = (reason: string): ModerationResult => ({ verdict: 'needs_review', reason, confidence: 0 });
 
@@ -66,7 +73,10 @@ export async function moderate(text: string, type: TargetType): Promise<Moderati
         max_completion_tokens: 1024,
         response_format: { type: 'json_object' },
         messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
+          {
+            role: 'system',
+            content: `${SYSTEM_PROMPT}${type === 'comment' ? `\n${COMMENT_GUIDELINES}` : ''}`,
+          },
           { role: 'user', content: `Тип: ${type}\n<content>\n${text}\n</content>` },
         ],
       }),
@@ -112,9 +122,10 @@ export async function moderateAndSave(
 ): Promise<ModerationResult> {
   const table = TABLES[targetType];
 
-  const result = (await underDailyLimit(userId))
+  const moderation = (await underDailyLimit(userId))
     ? await moderate(text, targetType)
     : fallback('Перевищено денний ліміт AI-перевірок');
+  const result = moderation;
 
   await pool.query(
     `INSERT INTO ai_requests (user_id, target_type, target_id, verdict, reason, confidence)

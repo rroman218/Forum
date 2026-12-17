@@ -1,6 +1,8 @@
 DROP TABLE IF EXISTS ai_requests;
 DROP TABLE IF EXISTS answers;
+DROP TABLE IF EXISTS comments;
 DROP TABLE IF EXISTS questions;
+DROP TABLE IF EXISTS disciplines;
 DROP TABLE IF EXISTS users;
 
 CREATE TABLE users (
@@ -11,6 +13,12 @@ CREATE TABLE users (
   created_at    TIMESTAMP    DEFAULT now()
 );
 
+CREATE TABLE disciplines (
+  id   SERIAL PRIMARY KEY,
+  name VARCHAR(100) NOT NULL
+);
+CREATE UNIQUE INDEX disciplines_name_ci_idx ON disciplines (LOWER(name));
+
 CREATE TABLE questions (
   id          SERIAL PRIMARY KEY,
   title       VARCHAR(200) NOT NULL,
@@ -19,7 +27,8 @@ CREATE TABLE questions (
   author_id   INT          NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   tags        TEXT[]       DEFAULT '{}',
   score       INT          DEFAULT 0,
-  views       INT          DEFAULT 0,
+  views       INT          NOT NULL DEFAULT 0,
+  moderation_status TEXT    NOT NULL DEFAULT 'approved',
   created_at  TIMESTAMP    DEFAULT now(),
   updated_at  TIMESTAMP    DEFAULT now()
 );
@@ -30,8 +39,19 @@ CREATE TABLE answers (
   question_id  INT       NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
   author_id    INT       NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   is_accepted  BOOLEAN   DEFAULT false,
+  moderation_status TEXT NOT NULL DEFAULT 'approved',
   created_at   TIMESTAMP DEFAULT now(),
   updated_at   TIMESTAMP DEFAULT now()
+);
+
+CREATE TABLE comments (
+  id                  SERIAL PRIMARY KEY,
+  body                TEXT      NOT NULL,
+  question_id         INT       NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
+  author_id           INT       NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  moderation_status   TEXT      NOT NULL DEFAULT 'approved',
+  created_at          TIMESTAMP DEFAULT now(),
+  updated_at          TIMESTAMP DEFAULT now()
 );
 
 -- Тестові користувачі, пароль у всіх: password123
@@ -48,8 +68,11 @@ INSERT INTO questions (title, body, discipline, author_id, tags, score) VALUES
 INSERT INTO answers (body, question_id, author_id) VALUES
   ('Рекурсія — це коли функція викликає сама себе. Головне — базовий випадок, де виклики зупиняються.', 1, 2),
   ('INNER JOIN повертає лише рядки зі збігом в обох таблицях, LEFT JOIN — усі рядки з лівої.', 2, 1);
-   ALTER TABLE questions ADD COLUMN moderation_status TEXT NOT NULL DEFAULT 'approved';
-ALTER TABLE answers ADD COLUMN moderation_status TEXT NOT NULL DEFAULT 'approved';
+
+INSERT INTO disciplines (name)
+SELECT DISTINCT ON (LOWER(TRIM(discipline))) TRIM(discipline)
+FROM questions
+ORDER BY LOWER(TRIM(discipline)), TRIM(discipline);
 
 CREATE TABLE ai_requests (
   id SERIAL PRIMARY KEY,
@@ -59,5 +82,7 @@ CREATE TABLE ai_requests (
   verdict TEXT NOT NULL,
   reason TEXT,
   confidence REAL,
+  manual_verdict TEXT,
+  reviewed_by INT REFERENCES users(id) ON DELETE SET NULL,
   created_at TIMESTAMPTZ DEFAULT now()
 );

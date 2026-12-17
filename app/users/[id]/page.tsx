@@ -13,6 +13,7 @@ type PublicProfile = {
   questions_count: number;
   answers_count: number;
   accepted_count: number;
+  comments_count: number;
   questions: ApiQuestion[];
 };
 
@@ -63,6 +64,7 @@ export default function PublicUserPage() {
     { n: user.questions_count, label: "Запитань" },
     { n: user.answers_count, label: "Відповідей" },
     { n: user.accepted_count, label: "Найкращих відповідей" },
+    { n: user.comments_count, label: "Коментарів" },
   ];
 
   return (
@@ -83,7 +85,7 @@ export default function PublicUserPage() {
           </div>
         </div>
 
-        <div className="mt-5 grid grid-cols-3 gap-3">
+        <div className="mt-5 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {stats.map((item) => (
             <div key={item.label} className="rounded-lg bg-[#f8f9fc] p-3">
               <p className="text-xl font-bold">{item.n}</p>

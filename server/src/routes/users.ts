@@ -14,7 +14,9 @@ async function getProfile(userId: number) {
              WHERE a.author_id = u.id AND a.moderation_status <> 'rejected') AS answers_count,
             (SELECT COUNT(*)::int FROM answers a
              WHERE a.author_id = u.id AND a.is_accepted = true
-               AND a.moderation_status <> 'rejected') AS accepted_count
+               AND a.moderation_status <> 'rejected') AS accepted_count,
+            (SELECT COUNT(*)::int FROM comments c
+             WHERE c.author_id = u.id AND c.moderation_status = 'approved') AS comments_count
      FROM users u
      WHERE u.id = $1`,
     [userId]

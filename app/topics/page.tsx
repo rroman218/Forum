@@ -45,7 +45,7 @@ export default function TopicsPage() {
       {topics.map((topic, index) => { const Icon = icons[index % icons.length]; return <article key={topic.discipline} className="rounded-xl border border-[#e8edf4] bg-white p-5 hover:border-[#d8d3ff]">
         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#f0efff] text-[#5145e5]"><Icon size={19} /></div>
         <h2 className="mt-3 text-sm font-bold">{topic.discipline}</h2>
-        <p className="mt-1 text-[10px] leading-4 text-[#8794a9]">Запитання та відповіді за цією дисципліною</p>
+        <p className="mt-1 text-[10px] leading-4 text-[#8794a9]">Обговорення за цією дисципліною</p>
         <p className="mt-3 text-[10px] font-medium text-[#a0aabb]">{topic.count} запитань</p>
         <Link href={`/search?topic=${encodeURIComponent(topic.discipline)}`} className="mt-3 inline-block text-[10px] font-semibold text-[#5145e5]">Переглянути →</Link>
       </article>; })}
