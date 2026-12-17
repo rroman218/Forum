@@ -9,7 +9,6 @@ const navigation = [
   { href: "/", label: "Головна", icon: Home },
   { href: "/search", label: "Пошук запитань", icon: Search },
   { href: "/topics", label: "Навчальні теми", icon: BookOpen },
-  { href: "/tags/python", label: "Популярні теги", icon: Tags },
   { href: "/profile", label: "Мій профіль", icon: UserRound },
 ];
 
@@ -41,8 +40,7 @@ export default function SidebarNavigation() {
               {navigation.map((item) => {
                 const Icon = item.icon;
                 const selected =
-                  pathname === item.href ||
-                  (item.href === "/tags/python" && pathname.startsWith("/tags"));
+                  pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href));
 
                 return (
                   <Link

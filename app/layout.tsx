@@ -20,7 +20,7 @@ export const metadata: Metadata = {
     template: "%s | StudentQ&A",
   },
   description:
-    "Став запитання, ділися знаннями та знаходь відповіді разом зі студентами.",
+    "Став запитання та обговорюй їх разом зі студентами.",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

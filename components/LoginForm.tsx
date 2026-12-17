@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Eye, EyeOff, Mail } from "lucide-react";
+import { api } from "../lib/api";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -14,25 +15,22 @@ export default function LoginForm() {
   const [remember, setRemember] = useState(true);
   const [error, setError] = useState("");
 
-  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-
-    const users = JSON.parse(localStorage.getItem("studentqa-users") || "[]");
-    const user = users.find(
-      (item: { email: string; password: string }) =>
-        item.email === email && item.password === password,
-    );
-
-    if (!user) {
-      setError("Акаунт не знайдено. Спочатку зареєструйся.");
-      return;
+    setError("");
+    try {
+      const data = await api<{ token: string; user: { id: number; name: string; email: string } }>("/auth/login", {
+        method: "POST",
+        body: JSON.stringify({ email, password }),
+      });
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("studentqa-user", JSON.stringify(data.user));
+      window.dispatchEvent(new Event("storage"));
+      router.push(params.get("callbackUrl") || "/");
+      router.refresh();
+    } catch (err: any) {
+      setError(err.message || "Помилка входу");
     }
-
-    localStorage.setItem(
-      "studentqa-user",
-      JSON.stringify({ name: user.name, email: user.email }),
-    );
-    router.push(params.get("callbackUrl") || "/");
   }
 
   return (
