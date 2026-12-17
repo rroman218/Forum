@@ -61,6 +61,7 @@ export default async function QuestionPage({ params }: { params: Promise<{ id: s
                       {answer.author_name}
                     </Link>
                     <span> · {new Date(answer.created_at).toLocaleString("uk-UA")}</span>
+                    <ModerationBadge type="answer" id={answer.id} />
                     {answer.is_accepted && <span className="ml-2 font-semibold text-[#1e7a46]">Найкраща відповідь</span>}
                   </div>
                   <p className="mt-3 whitespace-pre-wrap text-xs leading-6 text-[#65738a]">{answer.body}</p>

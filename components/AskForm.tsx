@@ -9,7 +9,7 @@ import { api } from "../lib/api";
 type CreatedQuestion = {
   id: number;
   title: string;
-  moderation_status: string;
+  moderation_status?: string;
 };
 
 export default function AskForm() {
@@ -67,6 +67,7 @@ export default function AskForm() {
 
     setLoading(true);
     try {
+      // Запитання зберігається на сервері з author_id з JWT та проходить модерацію
       const created = await api<CreatedQuestion>("/questions", {
         method: "POST",
         body: JSON.stringify({

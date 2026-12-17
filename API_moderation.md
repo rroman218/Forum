@@ -15,10 +15,10 @@
 ```json
 { "pending": 0, "approved": 48, "needs_review": 12, "rejected": 3 }
 ```
-Рахуються запитання та коментарі разом.
+Рахуються запитання, відповіді та коментарі разом.
 
 ### `GET /moderation/queue` 🔒🛡
-Черга на ручну перевірку: запитання й коментарі зі статусом `needs_review`,
+Черга на ручну перевірку: запитання, відповіді й коментарі зі статусом `needs_review`,
 старіші першими.
 
 `?status=rejected` показує відхилені AI (щоб виправити помилку AI).
@@ -39,10 +39,10 @@
   }
 ]
 ```
-Для `target_type: "comment"` поле `title` — заголовок запитання, до якого належить коментар.
+Для `target_type: "answer"` або `"comment"` поле `title` — заголовок запитання, до якого належить запис.
 
 ### `PATCH /moderation/:type/:id` 🔒🛡
-Ручне рішення. `:type` — `question` або `comment`; `:id` — `target_id` з черги.
+Ручне рішення. `:type` — `question`, `answer` або `comment`; `:id` — `target_id` з черги.
 
 ```json
 { "verdict": "approved" }

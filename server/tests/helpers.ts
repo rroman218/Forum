@@ -7,7 +7,6 @@ import express from 'express';
 import jwt from 'jsonwebtoken';
 import type { Pool } from 'pg';
 
-// Захист: тести працюють лише з базою, у назві якої є "test".
 const TEST_DB = process.env.TEST_DATABASE_URL;
 if (!TEST_DB || !/test/i.test(new URL(TEST_DB).pathname)) {
   throw new Error(
@@ -21,9 +20,8 @@ process.env.AI_DAILY_LIMIT = '20';
 
 export const TARAS = 1;
 export const ROMA = 2;
-export const MODERATOR = 3; // роль moderator виставляє moderation_manual.sql
+export const MODERATOR = 3;
 
-// ---- підміна Groq: у тестах реальний AI не викликається і токени не витрачаються ----
 export type AiMode = 'approved' | 'rejected' | 'needs_review' | 'down' | 'garbage';
 let aiMode: AiMode = 'approved';
 let aiCalls = 0;
@@ -71,7 +69,7 @@ export interface TestHarness {
   pool: Pool;
   call: (method: string, url: string, userId?: number, body?: unknown) => Promise<{ status: number; body: any }>;
   reset: () => Promise<void>;
-  seed: (type: 'question' | 'comment', status: string, authorId?: number) => Promise<number>;
+  seed: (type: 'question' | 'answer' | 'comment', status: string, authorId?: number) => Promise<number>;
   close: () => Promise<void>;
 }
 
@@ -90,6 +88,7 @@ async function createHarness(): Promise<TestHarness> {
   app.use(
     '/api',
     (await import('../src/routes/questions')).default,
+    (await import('../src/routes/answers')).default,
     (await import('../src/routes/moderation')).default
   );
   app.use(
@@ -117,38 +116,45 @@ async function createHarness(): Promise<TestHarness> {
     return { status: res.status, body: text ? JSON.parse(text) : null };
   }
 
-  // чистий стан перед кожним тестом (початкові дані зі schema.sql лишаються)
   async function reset() {
     aiMode = 'approved';
     aiCalls = 0;
     await pool.query('DELETE FROM ai_requests');
     await pool.query('DELETE FROM comments');
+    await pool.query('DELETE FROM answers WHERE id > 2');
     await pool.query('DELETE FROM questions WHERE id > 3');
     await pool.query(`UPDATE questions SET moderation_status = 'approved', views = 0`);
     await pool.query(`UPDATE comments SET moderation_status = 'approved'`);
+    await pool.query(`UPDATE answers SET moderation_status = 'approved'`);
   }
 
-  // запис, який чекає на ручну перевірку (без виклику AI)
   async function seed(
-    type: 'question' | 'comment',
+    type: 'question' | 'answer' | 'comment',
     status: string,
     authorId = ROMA
   ): Promise<number> {
     let id: number;
     if (type === 'question') {
-      const r = await pool.query(
+      const result = await pool.query(
         `INSERT INTO questions (title, body, discipline, author_id, moderation_status)
          VALUES ('Тестове запитання для черги', 'Текст тестового запитання для черги модерації.', 'Бази даних', $1, $2) RETURNING id`,
         [authorId, status]
       );
-      id = r.rows[0].id;
+      id = result.rows[0].id;
+    } else if (type === 'answer') {
+      const result = await pool.query(
+        `INSERT INTO answers (body, question_id, author_id, moderation_status)
+         VALUES ('Тестова відповідь для черги', 1, $1, $2) RETURNING id`,
+        [authorId, status]
+      );
+      id = result.rows[0].id;
     } else {
-      const r = await pool.query(
+      const result = await pool.query(
         `INSERT INTO comments (body, question_id, author_id, moderation_status)
          VALUES ('Тестовий коментар для черги', 1, $1, $2) RETURNING id`,
         [authorId, status]
       );
-      id = r.rows[0].id;
+      id = result.rows[0].id;
     }
     await pool.query(
       `INSERT INTO ai_requests (user_id, target_type, target_id, verdict, reason, confidence)

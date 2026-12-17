@@ -40,5 +40,4 @@ async function start() {
 start().catch((error: unknown) => {
   console.error('Не вдалося підготувати базу даних:', error);
   process.exitCode = 1;
-
 });

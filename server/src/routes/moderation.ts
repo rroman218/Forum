@@ -5,15 +5,16 @@ import requireModerator, { isModeratorRole } from '../middleware/role';
 
 const router = Router();
 
-type TargetType = 'question' | 'comment';
+type TargetType = 'question' | 'answer' | 'comment';
 
 const TABLES: Record<TargetType, string> = {
   question: 'questions',
+  answer: 'answers',
   comment: 'comments',
 };
 
 const isTargetType = (value: string): value is TargetType =>
-  value === 'question' || value === 'comment';
+  value === 'question' || value === 'answer' || value === 'comment';
 
 // Остання AI-перевірка для кожного запису.
 const LATEST_REQUEST = (type: TargetType, alias: string) => `
@@ -45,6 +46,17 @@ const QUEUE_SQL = `
   ${LATEST_REQUEST('comment', 'c')}
   WHERE c.moderation_status = $1
 
+  UNION ALL
+
+  SELECT 'answer' AS target_type, a.id AS target_id, a.question_id,
+         qq.title, a.body, u.name AS author_name, a.created_at,
+         r.id AS request_id, r.reason, r.confidence
+  FROM answers a
+  JOIN users u ON u.id = a.author_id
+  JOIN questions qq ON qq.id = a.question_id
+  ${LATEST_REQUEST('answer', 'a')}
+  WHERE a.moderation_status = $1
+
   ORDER BY created_at`;
 
 // Чи є поточний користувач модератором (для frontend: показати чергу чи ні)
@@ -60,6 +72,8 @@ router.get('/moderation/stats', requireAuth, requireModerator, async (req, res) 
        SELECT moderation_status AS status, COUNT(*) AS n FROM questions GROUP BY 1
        UNION ALL
        SELECT moderation_status AS status, COUNT(*) AS n FROM comments GROUP BY 1
+       UNION ALL
+       SELECT moderation_status AS status, COUNT(*) AS n FROM answers GROUP BY 1
      ) t GROUP BY status`
   );
 
@@ -77,7 +91,7 @@ router.get('/moderation/queue', requireAuth, requireModerator, async (req, res) 
   res.json(result.rows);
 });
 
-// Результат модерації одного запитання або коментаря
+// Результат останньої модерації для бейджа
 router.get('/moderation/:type/:id', async (req, res) => {
   const type = String(req.params.type);
   const id = Number(req.params.id);

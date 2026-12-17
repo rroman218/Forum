@@ -65,15 +65,24 @@ describe('Ручна модерація', () => {
     assert.ok((await t.call('GET', '/questions')).body.some((q: { id: number }) => q.id === id));
   });
 
-  it('TC-18: у черзі є коментарі (із заголовком запитання), їх теж можна схвалити', async () => {
+  it('TC-18: черга підтримує коментарі й відповіді з контекстом запитання', async () => {
     const id = await t.seed('comment', 'needs_review');
-    const item = (await t.call('GET', '/moderation/queue', MODERATOR)).body[0];
+    let items = (await t.call('GET', '/moderation/queue', MODERATOR)).body;
+    const item = items.find((entry: { target_id: number }) => entry.target_id === id);
     assert.equal(item.target_type, 'comment');
     assert.equal(item.question_id, 1);
     await t.call('PATCH', `/moderation/comment/${id}`, MODERATOR, { verdict: 'approved' });
     assert.equal(await status('comments', id), 'approved');
     const question = await t.call('GET', '/questions/1');
     assert.ok(question.body.comments.some((comment: { id: number }) => comment.id === id));
+
+    const id = await t.seed('answer', 'needs_review');
+    items = (await t.call('GET', '/moderation/queue', MODERATOR)).body;
+    const answer = items.find((entry: { target_id: number }) => entry.target_id === id);
+    assert.equal(answer.target_type, 'answer');
+    assert.equal(answer.question_id, 1);
+    await t.call('PATCH', `/moderation/answer/${id}`, MODERATOR, { verdict: 'approved' });
+    assert.equal(await status('answers', id), 'approved');
   });
 
   it('TC-19: бейдж: підсумок враховує рішення людини, без перевірок повертається null', async () => {
