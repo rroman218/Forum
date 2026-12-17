@@ -1,5 +1,4 @@
 // Спільна підготовка для тестів: тестова база, сервер на вільному порту, підміна AI.
-// Запуск: TEST_DATABASE_URL=postgres://user:pass@localhost:5432/studentqa_test npm test
 import fs from 'node:fs';
 import path from 'node:path';
 import type { Server } from 'node:http';
@@ -72,7 +71,7 @@ export interface TestHarness {
   pool: Pool;
   call: (method: string, url: string, userId?: number, body?: unknown) => Promise<{ status: number; body: any }>;
   reset: () => Promise<void>;
-  seed: (type: 'question' | 'answer', status: string, authorId?: number) => Promise<number>;
+  seed: (type: 'question' | 'comment', status: string, authorId?: number) => Promise<number>;
   close: () => Promise<void>;
 }
 
