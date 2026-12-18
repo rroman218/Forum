@@ -17,8 +17,6 @@ type Profile = {
   name: string;
   created_at: string;
   questions_count: number;
-  answers_count: number;
-  accepted_count: number;
   comments_count: number;
   questions: ApiQuestion[];
 };
@@ -107,21 +105,12 @@ export default function ProfilePage() {
           {new Date(profile.created_at).toLocaleDateString("uk-UA")}
         </p>
 
-        <div className="mt-6 grid grid-cols-2 gap-4 text-center sm:grid-cols-4">
+        <div className="mt-6 grid grid-cols-2 gap-4 text-center sm:grid-cols-3">
           <div>
             <p className="text-2xl font-bold">{profile.questions_count}</p>
             <p className="text-sm text-gray-500">Запитання</p>
           </div>
 
-          <div>
-            <p className="text-2xl font-bold">{profile.answers_count}</p>
-            <p className="text-sm text-gray-500">Відповіді</p>
-          </div>
-
-          <div>
-            <p className="text-2xl font-bold">{profile.accepted_count}</p>
-            <p className="text-sm text-gray-500">Прийняті відповіді</p>
-          </div>
 
           <div>
             <p className="text-2xl font-bold">{profile.comments_count}</p>

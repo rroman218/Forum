@@ -69,7 +69,7 @@ export interface TestHarness {
   pool: Pool;
   call: (method: string, url: string, userId?: number, body?: unknown) => Promise<{ status: number; body: any }>;
   reset: () => Promise<void>;
-  seed: (type: 'question' | 'answer' | 'comment', status: string, authorId?: number) => Promise<number>;
+  seed: (type: 'question' | 'comment', status: string, authorId?: number) => Promise<number>;
   close: () => Promise<void>;
 }
 
@@ -88,7 +88,6 @@ async function createHarness(): Promise<TestHarness> {
   app.use(
     '/api',
     (await import('../src/routes/questions')).default,
-    (await import('../src/routes/answers')).default,
     (await import('../src/routes/moderation')).default
   );
   app.use(
@@ -121,15 +120,13 @@ async function createHarness(): Promise<TestHarness> {
     aiCalls = 0;
     await pool.query('DELETE FROM ai_requests');
     await pool.query('DELETE FROM comments');
-    await pool.query('DELETE FROM answers WHERE id > 2');
     await pool.query('DELETE FROM questions WHERE id > 3');
     await pool.query(`UPDATE questions SET moderation_status = 'approved', views = 0`);
     await pool.query(`UPDATE comments SET moderation_status = 'approved'`);
-    await pool.query(`UPDATE answers SET moderation_status = 'approved'`);
   }
 
   async function seed(
-    type: 'question' | 'answer' | 'comment',
+    type: 'question' | 'comment',
     status: string,
     authorId = ROMA
   ): Promise<number> {
@@ -138,13 +135,6 @@ async function createHarness(): Promise<TestHarness> {
       const result = await pool.query(
         `INSERT INTO questions (title, body, discipline, author_id, moderation_status)
          VALUES ('Тестове запитання для черги', 'Текст тестового запитання для черги модерації.', 'Бази даних', $1, $2) RETURNING id`,
-        [authorId, status]
-      );
-      id = result.rows[0].id;
-    } else if (type === 'answer') {
-      const result = await pool.query(
-        `INSERT INTO answers (body, question_id, author_id, moderation_status)
-         VALUES ('Тестова відповідь для черги', 1, $1, $2) RETURNING id`,
         [authorId, status]
       );
       id = result.rows[0].id;

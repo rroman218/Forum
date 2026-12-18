@@ -11,7 +11,7 @@ interface ModerationResult {
 }
 
 interface Props {
-  type: "question" | "answer" | "comment";
+  type: "question" | "comment";
   id: number;
 }
 

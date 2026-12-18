@@ -5,7 +5,7 @@ const API_URL = 'https://api.groq.com/openai/v1/chat/completions';
 const MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-120b';
 const DAILY_LIMIT = Number(process.env.AI_DAILY_LIMIT || 20);
 const VERDICTS = ['approved', 'rejected', 'needs_review'];
-const TABLES = { question: 'questions', answer: 'answers', comment: 'comments' };
+const TABLES = { question: 'questions', comment: 'comments' };
 
 const SYSTEM_PROMPT = `Ти модератор студентської платформи запитань і відповідей.
 Оціни текст у блоці <content> за критеріями:

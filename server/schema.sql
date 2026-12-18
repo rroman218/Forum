@@ -33,17 +33,6 @@ CREATE TABLE questions (
   updated_at  TIMESTAMP    DEFAULT now()
 );
 
-CREATE TABLE answers (
-  id           SERIAL PRIMARY KEY,
-  body         TEXT      NOT NULL,
-  question_id  INT       NOT NULL REFERENCES questions(id) ON DELETE CASCADE,
-  author_id    INT       NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  is_accepted  BOOLEAN   DEFAULT false,
-  moderation_status TEXT NOT NULL DEFAULT 'approved',
-  created_at   TIMESTAMP DEFAULT now(),
-  updated_at   TIMESTAMP DEFAULT now()
-);
-
 CREATE TABLE comments (
   id                  SERIAL PRIMARY KEY,
   body                TEXT      NOT NULL,
@@ -64,10 +53,6 @@ INSERT INTO questions (title, body, discipline, author_id, tags, score) VALUES
   ('Як працює рекурсія в Python?', 'Не можу зрозуміти, як функція викликає сама себе і коли зупиняється.', 'Програмування', 1, '{Python,Алгоритми}', 2),
   ('Чим LEFT JOIN відрізняється від INNER JOIN?', 'У лабі з баз даних отримую різну кількість рядків.', 'Бази даних', 2, '{SQL}', 1),
   ('Як знайти похідну sin(x^2)?', 'Яке правило застосувати для складної функції?', 'Математика', 3, '{Математика}', 0);
-
-INSERT INTO answers (body, question_id, author_id) VALUES
-  ('Рекурсія — це коли функція викликає сама себе. Головне — базовий випадок, де виклики зупиняються.', 1, 2),
-  ('INNER JOIN повертає лише рядки зі збігом в обох таблицях, LEFT JOIN — усі рядки з лівої.', 2, 1);
 
 INSERT INTO disciplines (name)
 SELECT DISTINCT ON (LOWER(TRIM(discipline))) TRIM(discipline)

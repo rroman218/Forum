@@ -20,17 +20,6 @@ export interface QuestionRow {
   updated_at: Date;
 }
 
-export interface AnswerRow {
-  id: number;
-  body: string;
-  question_id: number;
-  author_id: number;
-  is_accepted: boolean;
-  moderation_status: string;
-  created_at: Date;
-  updated_at: Date;
-}
-
 export interface CommentRow {
   id: number;
   body: string;

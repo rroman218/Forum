@@ -3,7 +3,6 @@ import express, { Request, Response, NextFunction } from 'express';
 import cors from 'cors';
 import authRoutes from './routes/auth';
 import questionRoutes from './routes/questions';
-import answerRoutes from './routes/answers';
 import userRoutes from './routes/users';
 import moderationRoutes from './routes/moderation';
 import { initializeDatabase } from './db';
@@ -17,7 +16,6 @@ app.use(express.static('public'));
 
 app.use('/api', authRoutes);
 app.use('/api', questionRoutes);
-app.use('/api', answerRoutes);
 app.use('/api', userRoutes);
 app.use('/api', moderationRoutes);
 

@@ -9,7 +9,7 @@ type QueueStatus = "needs_review" | "rejected";
 type Access = "loading" | "guest" | "denied" | "moderator";
 
 interface QueueItem {
-  target_type: "question" | "answer" | "comment";
+  target_type: "question" | "comment";
   target_id: number;
   question_id: number;
   title: string;
@@ -178,11 +178,7 @@ export default function ModerationQueue() {
             <div key={itemKey(item)} className="rounded-xl border border-[#e8edf4] bg-white p-4">
               <div className="flex flex-wrap items-center gap-2 text-[10px] text-[#8995a8]">
                 <span className="rounded bg-[#f1f0ff] px-2 py-0.5 font-semibold text-[#5145e5]">
-                  {item.target_type === "question"
-                    ? "Запитання"
-                    : item.target_type === "answer"
-                      ? "Відповідь"
-                      : "Коментар"}
+                  {item.target_type === "question" ? "Запитання" : "Коментар"}
                 </span>
                 <span>{item.author_name}</span>
                 <span>{new Date(item.created_at).toLocaleString("uk-UA")}</span>

@@ -30,9 +30,7 @@ export async function initializeDatabase(): Promise<void> {
   await pool.query(
     `ALTER TABLE questions ADD COLUMN IF NOT EXISTS moderation_status TEXT NOT NULL DEFAULT 'approved'`
   );
-  await pool.query(
-    `ALTER TABLE answers ADD COLUMN IF NOT EXISTS moderation_status TEXT NOT NULL DEFAULT 'approved'`
-  );
+  await pool.query('DROP TABLE IF EXISTS answers');
   await pool.query(`
     CREATE TABLE IF NOT EXISTS comments (
       id SERIAL PRIMARY KEY,

@@ -65,31 +65,16 @@ describe('Manual moderation', () => {
     assert.ok((await t.call('GET', '/questions')).body.some((q: { id: number }) => q.id === id));
   });
 
-<<<<<<< HEAD
-  it('TC-18: черга підтримує коментарі й відповіді з контекстом запитання', async () => {
+  it('TC-18: черга підтримує коментарі з контекстом запитання', async () => {
     const id = await t.seed('comment', 'needs_review');
-    let items = (await t.call('GET', '/moderation/queue', MODERATOR)).body;
+    const items = (await t.call('GET', '/moderation/queue', MODERATOR)).body;
     const item = items.find((entry: { target_id: number }) => entry.target_id === id);
     assert.equal(item.target_type, 'comment');
-=======
-  it('TC-18: queue includes answers (with question title), they can also be approved', async () => {
-    const id = await t.seed('answer', 'needs_review');
-    const item = (await t.call('GET', '/moderation/queue', MODERATOR)).body[0];
-    assert.equal(item.target_type, 'answer');
->>>>>>> 76e28437929351ecf55bf8dda4d1ca76c2756448
     assert.equal(item.question_id, 1);
     await t.call('PATCH', `/moderation/comment/${id}`, MODERATOR, { verdict: 'approved' });
     assert.equal(await status('comments', id), 'approved');
     const question = await t.call('GET', '/questions/1');
     assert.ok(question.body.comments.some((comment: { id: number }) => comment.id === id));
-
-    const id = await t.seed('answer', 'needs_review');
-    items = (await t.call('GET', '/moderation/queue', MODERATOR)).body;
-    const answer = items.find((entry: { target_id: number }) => entry.target_id === id);
-    assert.equal(answer.target_type, 'answer');
-    assert.equal(answer.question_id, 1);
-    await t.call('PATCH', `/moderation/answer/${id}`, MODERATOR, { verdict: 'approved' });
-    assert.equal(await status('answers', id), 'approved');
   });
 
   it('TC-19: badge: summary reflects human decision, returns null without checks', async () => {

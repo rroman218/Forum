@@ -9,7 +9,7 @@ export interface ModerationResult {
   confidence: number;
 }
 
-export const TABLES = { question: 'questions', answer: 'answers', comment: 'comments' } as const;
+export const TABLES = { question: 'questions', comment: 'comments' } as const;
 export type TargetType = keyof typeof TABLES;
 
 const API_URL = 'https://api.groq.com/openai/v1/chat/completions';

@@ -104,26 +104,16 @@ router.get('/questions/:id', async (req, res) => {
     return;
   }
 
-  const [answers, comments] = await Promise.all([
-    pool.query(
-      `SELECT a.*, u.name AS author_name
-       FROM answers a
-       JOIN users u ON u.id = a.author_id
-       WHERE a.question_id = $1 AND a.moderation_status <> 'rejected'
-       ORDER BY a.is_accepted DESC, a.created_at ASC`,
-      [question.id]
-    ),
-    pool.query(
+  const comments = await pool.query(
       `SELECT c.*, u.name AS author_name
        FROM comments c
        JOIN users u ON u.id = c.author_id
        WHERE c.question_id = $1 AND c.moderation_status = 'approved'
        ORDER BY c.created_at ASC`,
       [question.id]
-    ),
-  ]);
+    );
 
-  res.json({ ...question, answers: answers.rows, comments: comments.rows });
+  res.json({ ...question, comments: comments.rows });
 });
 
 router.post('/questions/:id/comments', requireAuth, aiLimiter, async (req, res) => {
